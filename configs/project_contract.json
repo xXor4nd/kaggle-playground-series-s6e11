@@ -1,0 +1,73 @@
+{
+  "project_name": "kaggle-s6e11-credit-card-fraud",
+  "competition": "Kaggle Playground Series S6E11 - Credit Card Fraud",
+  "target": "is_fraud",
+  "id_col": "id",
+  "features": {
+    "NUMERIC_CONT": [
+      "amount_usd",
+      "hours_since_last_txn",
+      "distance_from_home_km",
+      "account_balance_usd",
+      "velocity_score",
+      "merchant_risk_score"
+    ],
+    "NUMERIC_COUNT": [
+      "txn_count_last_24h",
+      "cvv_retry_count",
+      "prior_disputes",
+      "card_age_months",
+      "customer_age"
+    ],
+    "CYCLIC_CODES": [
+      "time_of_day_hour",
+      "day_of_week"
+    ],
+    "CATEGORICAL": [
+      "merchant_category",
+      "card_type",
+      "auth_method",
+      "channel",
+      "device_type"
+    ],
+    "BINARY_FLAGS": [
+      "is_foreign_transaction",
+      "is_new_merchant",
+      "used_vpn",
+      "ip_country_mismatch",
+      "billing_shipping_mismatch",
+      "is_ai_generated_scam_attempt"
+    ]
+  },
+  "validation": {
+    "cv_strategy": "StratifiedKFold",
+    "n_splits": 5,
+    "dev_ratio": 0.85,
+    "holdout_ratio": 0.15,
+    "sort_by": "id",
+    "seed": 42,
+    "split_file": "data/data_split.csv",
+    "holdout_rule": "Sealed until Week 4 final audit (single-use check)"
+  },
+  "baseline_anchor": {
+    "version": "v0.1.0-baseline",
+    "model": "logreg_G0",
+    "pooled_oof_auc": 0.94257,
+    "average_precision": 0.48892
+  },
+  "acceptance_gates": {
+    "fe": 0.0005,
+    "tuning": 0.0005,
+    "ensemble": 0.001,
+    "holdout_max_gap": 0.02,
+    "fold_oof_gap_warn": 0.002
+  },
+  "stages": [
+    "eda",
+    "model_ladder",
+    "fe",
+    "tuning",
+    "ensemble",
+    "holdout_audit"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "pipeline_version": "v0.1.0-baseline",
+  "model": "LogisticRegression(C=1.0, max_iter=1000, solver='lbfgs')",
+  "feature_set": "G0 (24 raw features, id excluded)",
+  "preprocessing": {
+    "numeric": "SimpleImputer + StandardScaler (fit inside fold)",
+    "categorical": "SimpleImputer + OneHotEncoder(handle_unknown='ignore') (fit inside fold)",
+    "cyclic_codes": "OneHotEncoder (time_of_day_hour, day_of_week)",
+    "binary_flags": "passthrough"
+  },
+  "validation": {
+    "split_file": "data_split.csv (Version 4)",
+    "dev_ratio": 0.85,
+    "holdout_ratio": 0.15,
+    "n_splits": 5,
+    "sort_by": "id"
+  }
+}

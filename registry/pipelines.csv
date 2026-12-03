@@ -1,0 +1,2 @@
+version,semver,label,date,pooled_oof_auc,fold_mean_auc,fold_std_auc,average_precision,holdout_auc,holdout_sealed,experiments_included,git_commit,git_tag,kaggle_url,summary
+v0.1.0-baseline,v0.1.0,baseline,2026-12-03,0.94257,,,0.48892,,true,,initial,pipeline-v0.1.0-baseline,https://www.kaggle.com/code/vanducdo/logistics-regression-baseline-model-siuuu,Logistic Regression baseline G0 on 85% dev 5-Fold CV (15% holdout sealed)

@@ -1,0 +1,20 @@
+{
+  "version": "v0.1.0-baseline",
+  "semver": "v0.1.0",
+  "label": "baseline",
+  "created_at": "2026-12-03T09:45:00+07:00",
+  "metrics": {
+    "pooled_oof_auc": 0.94257,
+    "fold_mean_auc": null,
+    "fold_std_auc": null,
+    "average_precision": 0.48892,
+    "holdout_auc": null,
+    "holdout_gap": null
+  },
+  "holdout_sealed": true,
+  "experiments_included": [],
+  "notebook": null,
+  "kaggle_url": "https://www.kaggle.com/code/vanducdo/logistics-regression-baseline-model-siuuu",
+  "git_tag": "pipeline-v0.1.0-baseline",
+  "summary": "Logistic Regression baseline (G0 raw 24 features, SimpleImputer + StandardScaler + OneHotEncoder inside 5-Fold Stratified CV on 85% dev, sorted by id, 15% holdout sealed)"
+}

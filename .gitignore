@@ -1,0 +1,46 @@
+# Raw / large datasets (store on Kaggle / Google Drive, not in Git)
+data/*.csv
+data/*.parquet
+data/*.zip
+data/*.feather
+!data/README.md
+
+# Heavy binary outputs & OOF arrays
+artifacts/oof/*.npy
+artifacts/oof/*.npz
+artifacts/submissions/*.csv
+*.pkl
+*.joblib
+*.cbm
+*.lgb
+*.xgb
+*.json.model
+
+# Python & Jupyter artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+*.egg-info/
+dist/
+build/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Always track metadata, registries, contracts, and placeholder keeps
+!registry/*.csv
+!registry/LEADERBOARD.md
+!configs/*.json
+!pipelines/**/manifest.json
+!pipelines/**/config.json
+!experiments/**/config.json
+!experiments/**/metrics.json
+!**/.gitkeep
