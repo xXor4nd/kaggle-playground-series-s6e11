@@ -35,6 +35,9 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Personal report / slide notes (local only)
+experiments/fe/LOGREG_ABLATION_NOTES.md
+
 # Always track metadata, registries, contracts, and placeholder keeps
 !registry/*.csv
 !registry/LEADERBOARD.md
@@ -44,3 +47,4 @@ Thumbs.db
 !experiments/**/config.json
 !experiments/**/metrics.json
 !**/.gitkeep
+

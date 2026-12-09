@@ -1,0 +1,19 @@
+{
+  "id": "E006",
+  "stage": "fe",
+  "name": "logreg-step2-cvv-flags",
+  "status": "logged",
+  "base_pipeline": "v0.1.0-baseline",
+  "base_pooled_oof_auc": 0.94257,
+  "pooled_oof_auc": 0.94291,
+  "fold_mean_auc": 0.94292,
+  "fold_std_auc": 0.00187,
+  "average_precision": 0.49047,
+  "delta_auc": 0.00034,
+  "ks_statistic": 0.7379,
+  "top1_recall": 0.3769,
+  "top2_recall": 0.5197,
+  "warnings": [],
+  "logged_at": "2026-12-09T20:23:41+07:00",
+  "note": "vs G0: +0.00081 AUC, +0.00309 AP | vs Step 1: +0.00044 AUC, +0.00098 AP (38.0s)"
+}

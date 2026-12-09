@@ -1,0 +1,21 @@
+{
+  "id": "E001",
+  "stage": "model_ladder",
+  "name": "rf-g0",
+  "status": "logged",
+  "base_pipeline": "v0.1.0-baseline",
+  "base_pooled_oof_auc": 0.94257,
+  "pooled_oof_auc": 0.93234,
+  "fold_mean_auc": 0.93236,
+  "fold_std_auc": 0.0028,
+  "average_precision": 0.46146,
+  "delta_auc": -0.01023,
+  "ks_statistic": 0.7115,
+  "top1_recall": 0.364,
+  "top2_recall": 0.5009,
+  "warnings": [
+    "average_precision (0.46146) thấp hơn baseline anchor (0.48892)."
+  ],
+  "logged_at": "2026-12-03T21:15:39+07:00",
+  "note": "Thua LogReg (0.94210) -0.00976 AUC; KS=0.7115; Decile 10=78.98%"
+}

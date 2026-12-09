@@ -1,0 +1,17 @@
+{
+  "id": "E006",
+  "stage": "fe",
+  "name": "logreg-step2-cvv-flags",
+  "base_pipeline": "v0.1.0-baseline",
+  "base_pooled_oof_auc": 0.94257,
+  "owner": "",
+  "hypothesis": "LogReg Step 2: Giữ Step 1 + chuyển cvv_retry_count sang One-Hot + thêm 4 cờ ngưỡng phi tuyến",
+  "created_at": "2026-12-09T20:23:28+07:00",
+  "git_branch": "exp/fe/E006-logreg-step2-cvv-flags",
+  "contract": {
+    "split_file": "data/data_split.csv",
+    "sort_by": "id",
+    "n_splits": 5,
+    "seed": 42
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "version": "v0.2.0-model-ladder",
+  "semver": "v0.2.0",
+  "label": "model-ladder",
+  "created_at": "2026-12-03T21:15:43+07:00",
+  "metrics": {
+    "pooled_oof_auc": 0.94602,
+    "fold_mean_auc": 0.94605,
+    "fold_std_auc": 0.00177,
+    "average_precision": 0.50225,
+    "holdout_auc": null,
+    "holdout_gap": null
+  },
+  "holdout_sealed": true,
+  "experiments_included": [
+    "E001",
+    "E002",
+    "E003",
+    "E004"
+  ],
+  "notebook": null,
+  "kaggle_url": "",
+  "git_tag": "pipeline-v0.2.0-model-ladder",
+  "summary": "Hoàn thành Model Ladder G0 (6 models trên 85% dev); LightGBM dẫn đầu AUC 0.94602 / KS 0.7476, CatBoost dẫn đầu AP 0.50651"
+}

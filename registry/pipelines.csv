@@ -1,2 +1,3 @@
 version,semver,label,date,pooled_oof_auc,fold_mean_auc,fold_std_auc,average_precision,holdout_auc,holdout_sealed,experiments_included,git_commit,git_tag,kaggle_url,summary
 v0.1.0-baseline,v0.1.0,baseline,2026-12-03,0.94257,,,0.48892,,true,,initial,pipeline-v0.1.0-baseline,https://www.kaggle.com/code/vanducdo/logistics-regression-baseline-model-siuuu,Logistic Regression baseline G0 on 85% dev 5-Fold CV (15% holdout sealed)
+v0.2.0-model-ladder,v0.2.0,model-ladder,2026-12-03,0.94602,0.94605,0.00177,0.50225,,true,E001;E002;E003;E004,e5403fe,pipeline-v0.2.0-model-ladder,,"Hoàn thành Model Ladder G0 (6 models trên 85% dev); LightGBM dẫn đầu AUC 0.94602 / KS 0.7476, CatBoost dẫn đầu AP 0.50651"
