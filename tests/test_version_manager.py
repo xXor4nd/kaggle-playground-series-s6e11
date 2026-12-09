@@ -20,12 +20,45 @@ class VersionManagerTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
 
-        # Copy frozen contract and baseline seed into isolated temp repo
+        # Build a clean isolated test repo (independent of live experiments in REPO_ROOT)
         shutil.copytree(REPO_ROOT / "configs", self.root / "configs")
-        shutil.copytree(REPO_ROOT / "pipelines", self.root / "pipelines")
-        shutil.copytree(REPO_ROOT / "registry", self.root / "registry")
+        shutil.copytree(
+            REPO_ROOT / "pipelines" / "releases" / "v0.1.0-baseline",
+            self.root / "pipelines" / "releases" / "v0.1.0-baseline",
+        )
         for stage in ("eda", "model_ladder", "fe", "tuning", "ensemble", "holdout_audit"):
             (self.root / "experiments" / stage).mkdir(parents=True, exist_ok=True)
+
+        (self.root / "registry").mkdir(parents=True, exist_ok=True)
+        version_manager.write_csv_rows(
+            self.root / "registry" / "pipelines.csv",
+            version_manager.PIPELINE_COLUMNS,
+            [
+                {
+                    "version": "v0.1.0-baseline",
+                    "semver": "v0.1.0",
+                    "label": "baseline",
+                    "date": "2026-12-03",
+                    "pooled_oof_auc": "0.94257",
+                    "fold_mean_auc": "",
+                    "fold_std_auc": "",
+                    "average_precision": "0.48892",
+                    "holdout_auc": "",
+                    "holdout_sealed": "true",
+                    "experiments_included": "",
+                    "git_commit": "initial",
+                    "git_tag": "pipeline-v0.1.0-baseline",
+                    "kaggle_url": "",
+                    "summary": "Baseline anchor for unit tests",
+                }
+            ],
+        )
+        version_manager.write_csv_rows(
+            self.root / "registry" / "experiments.csv",
+            version_manager.EXPERIMENT_COLUMNS,
+            [],
+        )
+        version_manager.write_leaderboard(self.root)
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
