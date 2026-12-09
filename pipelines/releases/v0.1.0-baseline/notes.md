@@ -12,3 +12,4 @@
 1. Mọi mô hình GBDT (CatBoost, LightGBM, XGBoost) và Feature Engineering sau này phải vượt mốc `0.94257` ROC-AUC và `0.48892` AP.
 2. Mọi thay đổi thuộc nhóm `fe` hoặc `tuning` chỉ được chấp nhận (`accepted`) khi `delta_auc >= +0.0005`.
 3. Mọi mô hình đọc `data_split.csv` đều phải lọc `split == "dev"` và giữ `.sort_values("id").reset_index(drop=True)`.
+

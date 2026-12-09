@@ -1,0 +1,19 @@
+{
+  "id": "E007",
+  "stage": "fe",
+  "name": "logreg-step3-splines",
+  "status": "logged",
+  "base_pipeline": "v0.1.0-baseline",
+  "base_pooled_oof_auc": 0.94257,
+  "pooled_oof_auc": 0.9444,
+  "fold_mean_auc": 0.94442,
+  "fold_std_auc": 0.00186,
+  "average_precision": 0.49854,
+  "delta_auc": 0.00183,
+  "ks_statistic": 0.7428,
+  "top1_recall": 0.3833,
+  "top2_recall": 0.5264,
+  "warnings": [],
+  "logged_at": "2026-12-09T20:38:42+07:00",
+  "note": "vs G0: +0.00230 AUC, +0.01116 AP | vs Step 2: +0.00149 AUC, +0.00807 AP (vuot XGBoost G0 0.94423, 66.8s)"
+}

@@ -19,3 +19,4 @@
 - **Pooled OOF ROC-AUC**: `...` (`delta_auc = ...`)
 - **Average Precision (AP)**: `...`
 - **Trạng thái Gate**: `accepted` / `rejected` (giữ kết quả âm để đưa vào báo cáo) / `logged`
+

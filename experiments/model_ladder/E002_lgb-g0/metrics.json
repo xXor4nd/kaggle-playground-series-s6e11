@@ -1,0 +1,19 @@
+{
+  "id": "E002",
+  "stage": "model_ladder",
+  "name": "lgb-g0",
+  "status": "logged",
+  "base_pipeline": "v0.1.0-baseline",
+  "base_pooled_oof_auc": 0.94257,
+  "pooled_oof_auc": 0.94602,
+  "fold_mean_auc": 0.94605,
+  "fold_std_auc": 0.00177,
+  "average_precision": 0.50225,
+  "delta_auc": 0.00345,
+  "ks_statistic": 0.7476,
+  "top1_recall": 0.3827,
+  "top2_recall": 0.5324,
+  "warnings": [],
+  "logged_at": "2026-12-03T14:28:13+07:00",
+  "note": "Vượt LogReg +0.00345 AUC & +0.01333 AP; KS=0.7476; chạy CPU 139.3s"
+}

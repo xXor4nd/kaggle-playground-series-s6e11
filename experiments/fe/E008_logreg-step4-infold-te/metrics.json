@@ -1,0 +1,19 @@
+{
+  "id": "E008",
+  "stage": "fe",
+  "name": "logreg-step4-infold-te",
+  "status": "logged",
+  "base_pipeline": "v0.1.0-baseline",
+  "base_pooled_oof_auc": 0.94257,
+  "pooled_oof_auc": 0.94522,
+  "fold_mean_auc": 0.94522,
+  "fold_std_auc": 0.00177,
+  "average_precision": 0.50046,
+  "delta_auc": 0.00265,
+  "ks_statistic": 0.7448,
+  "top1_recall": 0.3825,
+  "top2_recall": 0.527,
+  "warnings": [],
+  "logged_at": "2026-12-09T20:49:50+07:00",
+  "note": "vs G0: +0.00312 AUC, +0.01308 AP | vs Step 3: +0.00082 AUC (AP vuot 0.50, Decile 10 = 82.49%, 79.8s)"
+}

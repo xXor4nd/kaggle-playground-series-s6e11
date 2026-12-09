@@ -1,0 +1,17 @@
+{
+  "id": "E004",
+  "stage": "model_ladder",
+  "name": "cat-g0",
+  "base_pipeline": "v0.1.0-baseline",
+  "base_pooled_oof_auc": 0.94257,
+  "owner": "",
+  "hypothesis": "CatBoost cây nông (depth=4, l2_leaf_reg=5.0) + Ordered Target Statistics trên 5-fold split",
+  "created_at": "2026-12-03T20:22:31+07:00",
+  "git_branch": "exp/model_ladder/E004-cat-g0",
+  "contract": {
+    "split_file": "data/data_split.csv",
+    "sort_by": "id",
+    "n_splits": 5,
+    "seed": 42
+  }
+}

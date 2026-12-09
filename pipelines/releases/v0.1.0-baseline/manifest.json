@@ -18,3 +18,4 @@
   "git_tag": "pipeline-v0.1.0-baseline",
   "summary": "Logistic Regression baseline (G0 raw 24 features, SimpleImputer + StandardScaler + OneHotEncoder inside 5-Fold Stratified CV on 85% dev, sorted by id, 15% holdout sealed)"
 }
+

@@ -67,3 +67,4 @@ Repo local đã được `git init`, commit và gắn tag `pipeline-v0.1.0-basel
 git remote add origin https://github.com/<username>/<repo-name>.git
 git push -u origin main --tags
 ```
+

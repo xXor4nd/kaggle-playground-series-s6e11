@@ -1,0 +1,19 @@
+{
+  "id": "E003",
+  "stage": "model_ladder",
+  "name": "xgb-g0",
+  "status": "logged",
+  "base_pipeline": "v0.1.0-baseline",
+  "base_pooled_oof_auc": 0.94257,
+  "pooled_oof_auc": 0.94423,
+  "fold_mean_auc": 0.9443,
+  "fold_std_auc": 0.00224,
+  "average_precision": 0.49402,
+  "delta_auc": 0.00166,
+  "ks_statistic": 0.7419,
+  "top1_recall": 0.3786,
+  "top2_recall": 0.5264,
+  "warnings": [],
+  "logged_at": "2026-12-03T20:22:26+07:00",
+  "note": "Vượt LogReg +0.00166 AUC & +0.00510 AP; chạy CPU 208.9s"
+}

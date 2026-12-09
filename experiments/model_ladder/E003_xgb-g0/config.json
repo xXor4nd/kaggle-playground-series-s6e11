@@ -1,0 +1,17 @@
+{
+  "id": "E003",
+  "stage": "model_ladder",
+  "name": "xgb-g0",
+  "base_pipeline": "v0.1.0-baseline",
+  "base_pooled_oof_auc": 0.94257,
+  "owner": "",
+  "hypothesis": "XGBoost hist cây nông (max_depth=4, min_child_weight=50) + enable_categorical trên 5-fold split",
+  "created_at": "2026-12-03T20:22:26+07:00",
+  "git_branch": "exp/model_ladder/E003-xgb-g0",
+  "contract": {
+    "split_file": "data/data_split.csv",
+    "sort_by": "id",
+    "n_splits": 5,
+    "seed": 42
+  }
+}

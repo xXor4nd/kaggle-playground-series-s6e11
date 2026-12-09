@@ -12,3 +12,4 @@
 - [ ] Nếu là Tuần 1–3: `holdout_sealed` vẫn là `true` (chưa mở holdout)
 - [ ] Nếu là Tuần 4 (`v1.0.0`): đã kiểm tra `|holdout_auc - pooled_oof_auc| <= 0.02`
 - [ ] Đã chạy `python -m src.version_manager validate` thành công
+

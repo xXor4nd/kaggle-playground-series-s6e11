@@ -1,0 +1,19 @@
+{
+  "id": "E005",
+  "stage": "fe",
+  "name": "logreg-step1-log1p",
+  "status": "logged",
+  "base_pipeline": "v0.1.0-baseline",
+  "base_pooled_oof_auc": 0.94257,
+  "pooled_oof_auc": 0.94247,
+  "fold_mean_auc": 0.94247,
+  "fold_std_auc": 0.00188,
+  "average_precision": 0.48949,
+  "delta_auc": -0.0001,
+  "ks_statistic": 0.7372,
+  "top1_recall": 0.3752,
+  "top2_recall": 0.5201,
+  "warnings": [],
+  "logged_at": "2026-12-09T20:15:50+07:00",
+  "note": "vs LogReg G0 (0.94210 / 0.48738): +0.00037 AUC, +0.00211 AP, KS 0.7372, 43.9s"
+}

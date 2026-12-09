@@ -1,0 +1,19 @@
+{
+  "id": "E004",
+  "stage": "model_ladder",
+  "name": "cat-g0",
+  "status": "logged",
+  "base_pipeline": "v0.1.0-baseline",
+  "base_pooled_oof_auc": 0.94257,
+  "pooled_oof_auc": 0.94579,
+  "fold_mean_auc": 0.94584,
+  "fold_std_auc": 0.00196,
+  "average_precision": 0.50651,
+  "delta_auc": 0.00322,
+  "ks_statistic": 0.7451,
+  "top1_recall": 0.3878,
+  "top2_recall": 0.5349,
+  "warnings": [],
+  "logged_at": "2026-12-03T20:22:31+07:00",
+  "note": "AP cao nhất (0.50651) & Top 1% Recall 38.78%; chạy CPU 3329.8s (lần sau bật GPU T4)"
+}
