@@ -1,0 +1,17 @@
+{
+  "id": "E009",
+  "stage": "fe",
+  "name": "rf-step1-drop-ohe-noise",
+  "base_pipeline": "v0.1.0-baseline",
+  "base_pooled_oof_auc": 0.94257,
+  "owner": "",
+  "hypothesis": "RF Step 1: Bỏ 31 cột OHE nhiễu (time_of_day_hour, day_of_week) để giảm pha loãng max_features=sqrt",
+  "created_at": "2026-12-10T19:29:25+07:00",
+  "git_branch": "exp/fe/E009-rf-step1-drop-ohe-noise",
+  "contract": {
+    "split_file": "data/data_split.csv",
+    "sort_by": "id",
+    "n_splits": 5,
+    "seed": 42
+  }
+}

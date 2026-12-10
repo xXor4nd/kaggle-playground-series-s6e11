@@ -37,6 +37,9 @@ Thumbs.db
 
 # Personal report / slide notes (local only)
 experiments/fe/LOGREG_ABLATION_NOTES.md
+experiments/fe/RF_ABLATION_NOTES.md
+experiments/fe/LGB_ABLATION_NOTES.md
+experiments/ensemble/ENSEMBLE_NOTES.md
 
 # Always track metadata, registries, contracts, and placeholder keeps
 !registry/*.csv

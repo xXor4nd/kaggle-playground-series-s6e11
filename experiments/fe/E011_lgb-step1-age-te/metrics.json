@@ -1,0 +1,19 @@
+{
+  "id": "E011",
+  "stage": "fe",
+  "name": "lgb-step1-age-te",
+  "status": "accepted",
+  "base_pipeline": "v0.2.0-model-ladder",
+  "base_pooled_oof_auc": 0.94602,
+  "pooled_oof_auc": 0.94664,
+  "fold_mean_auc": 0.94666,
+  "fold_std_auc": 0.00153,
+  "average_precision": 0.50465,
+  "delta_auc": 0.00062,
+  "ks_statistic": 0.7472,
+  "top1_recall": 0.384,
+  "top2_recall": 0.5333,
+  "warnings": [],
+  "logged_at": "2026-12-10T19:48:31+07:00",
+  "note": "ACCEPTED vs v0.2.0 (0.94602): +0.00062 AUC, +0.00240 AP, std 0.00177->0.00153, Decile 10=82.82% (122.8s)"
+}

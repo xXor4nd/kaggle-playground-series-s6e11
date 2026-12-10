@@ -1,0 +1,19 @@
+{
+  "id": "E014",
+  "stage": "fe",
+  "name": "cat-g1a-age-te",
+  "status": "logged",
+  "base_pipeline": "v0.2.0-model-ladder",
+  "base_pooled_oof_auc": 0.94602,
+  "pooled_oof_auc": 0.94644,
+  "fold_mean_auc": 0.94648,
+  "fold_std_auc": 0.00173,
+  "average_precision": 0.50742,
+  "delta_auc": 0.00042,
+  "ks_statistic": 0.7466,
+  "top1_recall": 0.3887,
+  "top2_recall": 0.5337,
+  "warnings": [],
+  "logged_at": "2026-12-10T20:28:41+07:00",
+  "note": "vs CatBoost G0 GPU (0.94577 / 0.50479): +0.00067 AUC, +0.00263 AP | AP #1 toan du an (0.50742) & Top 1% 38.87%, std 0.00200->0.00173, 235.8s GPU"
+}

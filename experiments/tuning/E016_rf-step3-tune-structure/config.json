@@ -1,0 +1,17 @@
+{
+  "id": "E016",
+  "stage": "tuning",
+  "name": "rf-step3-tune-structure",
+  "base_pipeline": "v0.2.0-model-ladder",
+  "base_pooled_oof_auc": 0.94602,
+  "owner": "",
+  "hypothesis": "RF Step 3 Tuned: Giữ nguyên FE Step 2, chỉnh max_features=0.35, max_depth=16, min_samples_leaf=5 để giảm pha loãng cột và co cụm xác suất",
+  "created_at": "2026-12-10T21:08:02+07:00",
+  "git_branch": "exp/tuning/E016-rf-step3-tune-structure",
+  "contract": {
+    "split_file": "data/data_split.csv",
+    "sort_by": "id",
+    "n_splits": 5,
+    "seed": 42
+  }
+}

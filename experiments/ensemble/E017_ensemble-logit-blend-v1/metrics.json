@@ -1,0 +1,19 @@
+{
+  "id": "E017",
+  "stage": "ensemble",
+  "name": "ensemble-logit-blend-v1",
+  "status": "accepted",
+  "base_pipeline": "v0.2.0-model-ladder",
+  "base_pooled_oof_auc": 0.94602,
+  "pooled_oof_auc": 0.94763,
+  "fold_mean_auc": 0.94765,
+  "fold_std_auc": 0.00156,
+  "average_precision": 0.51233,
+  "delta_auc": 0.00161,
+  "ks_statistic": 0.7504,
+  "top1_recall": 0.3903,
+  "top2_recall": 0.536,
+  "warnings": [],
+  "logged_at": "2026-12-10T21:31:44+07:00",
+  "note": "ACCEPTED: +0.00100 AUC vs Best Single LGB_G1a (0.94664), +0.00491 AP vs CAT_G1a (0.50742), KS=0.7504, Decile 10=83.18%, Weights: LGB 0.256 + XGB 0.217 + CAT 0.221 + LogReg 0.306 (RF=0.000)"
+}

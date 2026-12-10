@@ -1,0 +1,21 @@
+{
+  "id": "E009",
+  "stage": "fe",
+  "name": "rf-step1-drop-ohe-noise",
+  "status": "logged",
+  "base_pipeline": "v0.1.0-baseline",
+  "base_pooled_oof_auc": 0.94257,
+  "pooled_oof_auc": 0.93376,
+  "fold_mean_auc": 0.9338,
+  "fold_std_auc": 0.00274,
+  "average_precision": 0.46165,
+  "delta_auc": -0.00881,
+  "ks_statistic": 0.7159,
+  "top1_recall": 0.3651,
+  "top2_recall": 0.5016,
+  "warnings": [
+    "average_precision (0.46165) thấp hơn baseline anchor (0.48892)."
+  ],
+  "logged_at": "2026-12-10T19:29:25+07:00",
+  "note": "vs RF G0 (0.93234 / 0.46146): +0.00142 AUC, +0.00019 AP, KS 0.7159, Max prob 0.7965->0.8618 (571.4s)"
+}
