@@ -1,0 +1,26 @@
+{
+  "version": "v1.0.0-final-holdout",
+  "semver": "v1.0.0",
+  "label": "final-holdout",
+  "created_at": "2026-12-10T21:59:20+07:00",
+  "metrics": {
+    "pooled_oof_auc": 0.94763,
+    "fold_mean_auc": 0.94765,
+    "fold_std_auc": 0.00156,
+    "average_precision": 0.51233,
+    "holdout_auc": 0.94719,
+    "holdout_gap": -0.00044
+  },
+  "holdout_sealed": false,
+  "experiments_included": [
+    "E008",
+    "E011",
+    "E014",
+    "E015",
+    "E017"
+  ],
+  "notebook": "pipelines/releases/v1.0.0-final-holdout/notebooks/final_holdout_audit.ipynb",
+  "kaggle_url": "",
+  "git_tag": "pipeline-v1.0.0-final-holdout",
+  "summary": "Final Weighted Logit Ensemble (LGB G1a + XGB Tuned + CAT G1a + LogReg G1d): OOF 0.94763, Sealed 15% Holdout 0.94719 (gap -0.00044 PASS, AP 0.52451), Kaggle Public 0.94750 / Private 0.94390"
+}

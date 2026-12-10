@@ -1,0 +1,19 @@
+{
+  "id": "E013",
+  "stage": "fe",
+  "name": "xgb-g1a-age-te",
+  "status": "logged",
+  "base_pipeline": "v0.2.0-model-ladder",
+  "base_pooled_oof_auc": 0.94602,
+  "pooled_oof_auc": 0.94504,
+  "fold_mean_auc": 0.94511,
+  "fold_std_auc": 0.00199,
+  "average_precision": 0.49716,
+  "delta_auc": -0.00098,
+  "ks_statistic": 0.7431,
+  "top1_recall": 0.3788,
+  "top2_recall": 0.5267,
+  "warnings": [],
+  "logged_at": "2026-12-10T20:07:32+07:00",
+  "note": "vs XGB G0 (0.94423 / 0.49402): +0.00081 AUC, +0.00314 AP, KS 0.7431, std 0.00224->0.00199 (180.8s)"
+}

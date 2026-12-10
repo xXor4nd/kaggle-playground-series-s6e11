@@ -1,0 +1,17 @@
+{
+  "id": "E010",
+  "stage": "fe",
+  "name": "rf-step2-flags-infold-te",
+  "base_pipeline": "v0.1.0-baseline",
+  "base_pooled_oof_auc": 0.94257,
+  "owner": "",
+  "hypothesis": "RF Step 2: Giữ Step 1 + thêm n_risk_flags, 4 cờ/tỉ lệ và 3 biến In-fold TE",
+  "created_at": "2026-12-10T19:35:58+07:00",
+  "git_branch": "exp/fe/E010-rf-step2-flags-infold-te",
+  "contract": {
+    "split_file": "data/data_split.csv",
+    "sort_by": "id",
+    "n_splits": 5,
+    "seed": 42
+  }
+}

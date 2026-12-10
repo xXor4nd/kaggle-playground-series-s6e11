@@ -1,0 +1,21 @@
+{
+  "id": "E016",
+  "stage": "tuning",
+  "name": "rf-step3-tune-structure",
+  "status": "logged",
+  "base_pipeline": "v0.2.0-model-ladder",
+  "base_pooled_oof_auc": 0.94602,
+  "pooled_oof_auc": 0.93541,
+  "fold_mean_auc": 0.93546,
+  "fold_std_auc": 0.00248,
+  "average_precision": 0.46627,
+  "delta_auc": -0.01061,
+  "ks_statistic": 0.7187,
+  "top1_recall": 0.3655,
+  "top2_recall": 0.5051,
+  "warnings": [
+    "average_precision (0.46627) thấp hơn baseline anchor (0.48892)."
+  ],
+  "logged_at": "2026-12-10T21:08:02+07:00",
+  "note": "vs RF G0 (0.93234 / 0.46146): +0.00307 AUC, +0.00481 AP | vs RF Step 2 (0.93388): +0.00153 AUC, Max prob 0.7965->0.9756, Decile 10=79.59%, 1050.4s CPU"
+}

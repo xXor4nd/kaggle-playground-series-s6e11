@@ -1,0 +1,17 @@
+{
+  "id": "E014",
+  "stage": "fe",
+  "name": "cat-g1a-age-te",
+  "base_pipeline": "v0.2.0-model-ladder",
+  "base_pooled_oof_auc": 0.94602,
+  "owner": "",
+  "hypothesis": "CatBoost G1a (GPU): Chỉ thêm 1 biến age_te (In-fold TE theo từng customer_age), giữ nguyên tham số G0",
+  "created_at": "2026-12-10T20:28:21+07:00",
+  "git_branch": "exp/fe/E014-cat-g1a-age-te",
+  "contract": {
+    "split_file": "data/data_split.csv",
+    "sort_by": "id",
+    "n_splits": 5,
+    "seed": 42
+  }
+}

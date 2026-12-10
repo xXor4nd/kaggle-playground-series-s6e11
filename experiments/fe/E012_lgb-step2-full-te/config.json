@@ -1,0 +1,17 @@
+{
+  "id": "E012",
+  "stage": "fe",
+  "name": "lgb-step2-full-te",
+  "base_pipeline": "v0.2.0-model-ladder",
+  "base_pooled_oof_auc": 0.94602,
+  "owner": "",
+  "hypothesis": "LGB G1b: Giữ age_te + thêm bal_q500_te, hours_q500_te, n_risk_flags, amount_to_balance",
+  "created_at": "2026-12-10T19:53:40+07:00",
+  "git_branch": "exp/fe/E012-lgb-step2-full-te",
+  "contract": {
+    "split_file": "data/data_split.csv",
+    "sort_by": "id",
+    "n_splits": 5,
+    "seed": 42
+  }
+}
