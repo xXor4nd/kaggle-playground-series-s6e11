@@ -1,0 +1,594 @@
+\documentclass[9pt, conference, a4paper, compsocconf]{IEEEtran}
+\usepackage[utf8]{vietnam}
+\usepackage[top=2.2cm, bottom=2.4cm, left=1.65cm, right=1.65cm]{geometry}
+\headsep = 0.6cm
+\headheight = 0.9cm
+\footskip = 0.9cm
+\voffset = -0.5cm
+
+\usepackage{balance}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\DeclareGraphicsExtensions{.pdf,.jpeg,.png,.jpg}
+\usepackage{textcomp}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes,calc,fit}
+\usepackage{subcaption}
+\usepackage{caption}
+\captionsetup{
+  font={footnotesize},
+  justification=centering,
+  singlelinecheck=false
+}
+
+\renewcommand{\sectionmark}[1]{\markright{\MakeUppercase{#1}}}
+\renewcommand{\headrulewidth}{0pt}
+
+\makeatletter
+\def\ps@IEEEtitlepagestyle{%
+  \def\@oddhead{\hfil \small{\textit{Học phần Học máy (INT3405E 3) -- Nhóm BOAT | Kaggle Playground Series S6E11}}\hfil}%
+  \def\@evenhead{\hfil \small{\textit{Học phần Học máy (INT3405E 3) -- Nhóm BOAT | Kaggle Playground Series S6E11}}\hfil}%
+  \def\@oddfoot{\scriptsize \thepage \hfil}%
+  \def\@evenfoot{\scriptsize \hfil \thepage}%
+}
+
+\def\@maketitle{%
+  \newpage
+  \null
+  \begin{center}%
+    {%
+      \fontsize{15}{18}\selectfont
+      \bfseries \@title \par
+    }%
+    \vskip 1.8em%
+    {%
+      \fontsize{9}{11}\selectfont
+      \begin{tabular}[t]{c}%
+        \@author
+      \end{tabular}\par
+    }%
+  \end{center}%
+  \par
+}
+
+\renewenvironment{abstract}
+  {\normalfont
+   \@IEEEabskeysecsize
+   \setlength{\parindent}{0pt}
+   \noindent
+   \if@twocolumn
+     \bfseries\textit{\abstractname}: 
+   \else
+     \begin{center}\textbf{\abstractname}\end{center}
+   \fi}
+  {\par}
+
+\renewenvironment{IEEEkeywords}
+  {\normalfont
+   \@IEEEabskeysecsize
+   \vspace{0.3em}
+   \setlength{\parindent}{0pt}
+   \noindent
+   {\bfseries\itshape \IEEEkeywordsname: }\ignorespaces}
+  {\par}
+
+\def\IEEEbibitemsep{2.0pt plus .5pt}
+\AtBeginDocument{
+  \renewcommand{\abstractname}{Tóm tắt}
+}
+\renewcommand{\IEEEkeywordsname}{Từ khóa}
+\makeatother
+
+\begin{document}
+\pagenumbering{gobble}
+\fontsize{9}{10.5}\selectfont
+\fancyhead[RE,LO]{\centering{\small{\textit{Học phần Học máy (INT3405E 3) -- Nhóm BOAT | Dự đoán Gian lận Thẻ tín dụng (S6E11)}}}}
+
+\title{Xây dựng và Tối ưu Hóa Hệ thống Phát hiện Gian lận Thẻ tín dụng:\\Từ Mô hình Tuyến tính, Cây Quyết định đến Weighted Logit Ensemble}
+
+\author{\IEEEauthorblockN{Đỗ Văn Đức\IEEEauthorrefmark{1}, Nguyễn Trung Dũng\IEEEauthorrefmark{1}, Nguyễn Lê Nam Khánh\IEEEauthorrefmark{1}}
+  \IEEEauthorblockA{\IEEEauthorrefmark{1}Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội (UET-VNU), Lớp INT3405E 3 -- Nhóm 7 - BOAT}
+  \IEEEauthorblockA{Mã nguồn \& Quản lý phiên bản: \url{https://github.com/xXor4nd/kaggle-playground-series-s6e11}}
+}
+
+\maketitle
+
+\begin{abstract}
+Bài toán phát hiện gian lận thẻ tín dụng trên tập dữ liệu \emph{Kaggle Playground Series S6E11} (699,960 giao dịch huấn luyện, tỷ lệ gian lận 1.670\%, mất cân bằng 1:58.9) đặt ra yêu cầu cao về xếp hạng xác suất rủi ro và kỷ luật chống rò rỉ dữ liệu. Thay vì thử nghiệm rời rạc hoặc lạm dụng các mô hình phức tạp ngay từ đầu, báo cáo trình bày một lộ trình thực nghiệm chặt chẽ dựa trên phân tích dữ liệu khám phá (EDA) và nguyên tắc chia cố định 85\% tập phát triển (\texttt{dev}, 594,966 dòng, 5-Fold Stratified CV) kết hợp niêm phong 15\% tập kiểm định (\texttt{holdout}, 104,994 dòng). Từ nền tảng \emph{Logistic Regression G0} (0.94210 ROC-AUC), qua phân tích lỗi và kỹ thuật đặc trưng từng bước (\texttt{log1p}, One-Hot, \emph{SplineTransformer}, \emph{In-fold Target Encoding}), mô hình tuyến tính tăng lên 0.94522 ROC-AUC. Tiếp theo, nhóm đánh giá \emph{Random Forest} (0.93234 $\to$ 0.93541) để làm rõ trần sai số thiên vị (\emph{bias}) của kiến trúc Bagging trên dữ liệu mang tính cộng tính, từ đó chuyển sang họ \emph{Gradient Boosted Decision Trees} (LightGBM, CatBoost, XGBoost). Khi kết hợp đa dạng hóa 4 họ thuật toán bằng phương pháp \emph{Weighted Logit Blending} kiểm chứng chéo \emph{Out-of-Block} (Block A $\leftrightarrow$ Block B), hệ thống đạt \textbf{0.94763} OOF ROC-AUC và \textbf{0.51233} Average Precision, dẫn đầu cả Kaggle Public LB (\textbf{0.94750}) và Private LB (\textbf{0.94390}). Mở niêm phong 15\% \texttt{holdout} một lần duy nhất cho kết quả \textbf{0.94719} ROC-AUC (độ lệch tổng quát hóa chỉ $-0.00044$) và \textbf{0.52451} Average Precision, xác nhận quy trình hoàn toàn không quá khớp tập kiểm chứng chéo.
+\end{abstract}
+
+\begin{IEEEkeywords}
+\textbf{\textit{phát hiện gian lận thẻ tín dụng; dữ liệu mất cân bằng; kỹ thuật đặc trưng từng bước; Logistic Regression; Random Forest; GBDT; Weighted Logit Ensemble; chống rò rỉ dữ liệu.}}
+\end{IEEEkeywords}
+
+\IEEEpeerreviewmaketitle
+
+% ==============================================================================
+\section{Đặt vấn đề và Thước đo đánh giá}
+% ==============================================================================
+
+\subsection{Bối cảnh bài toán và ``Bẫy Accuracy''}
+Phát hiện gian lận thẻ tín dụng là bài toán phân loại nhị phân trên dữ liệu bảng quy mô lớn. Trong cuộc thi \emph{Kaggle Playground Series S6E11}~\cite{kaggle_s6e11}, tập huấn luyện gồm $N = 699{,}960$ giao dịch và tập kiểm tra gồm $299{,}984$ giao dịch với 24 đặc trưng đầu vào thuộc 5 nhóm kiểu dữ liệu. Tuy nhiên, biến mục tiêu \texttt{is\_fraud} chỉ chiếm $11{,}689$ ca dương tính, tương ứng tỷ lệ $1.670\%$ (độ mất cân bằng xấp xỉ $1 : 58.9$).
+
+Trong bối cảnh mất cân bằng nghiêm trọng như vậy, thước đo độ chính xác thông thường (\emph{Accuracy}) trở nên vô nghĩa: một mô hình tầm thường đoán toàn bộ giao dịch đều hợp lệ (\texttt{is\_fraud = 0}) vẫn đạt $98.33\%$ Accuracy nhưng không phát hiện được bất kỳ vụ gian lận nào. Thay vào đó, hệ thống chấm điểm của ngân hàng cần xuất ra một \emph{xác suất liên tục} $p_i \in [0, 1]$ phản ánh đúng thứ tự rủi ro để bộ phận vận hành chủ động đặt ngưỡng kiểm duyệt theo năng lực nhân sự.
+
+\subsection{Hệ thống thước đo kỹ thuật và nghiệp vụ}
+Để đánh giá toàn diện mô hình ở cả khía cạnh xếp hạng tổng thể lẫn hiệu quả vận hành thực tế mà vẫn giữ được sự cô đọng, nghiên cứu tập trung vào 3 thước đo cốt lõi sau:
+\begin{enumerate}
+  \item \textbf{ROC-AUC (Thước đo chính)}: Đo xác suất một giao dịch gian lận ngẫu nhiên được chấm điểm cao hơn một giao dịch hợp lệ ngẫu nhiên:
+  \begin{equation}
+    \text{ROC-AUC} = \frac{\text{\#cặp } (y_i=1, y_j=0: p_i > p_j) + 0.5 \cdot \text{\#cặp hòa}}{|\mathcal{P}| \cdot |\mathcal{N}|}.
+  \end{equation}
+  ROC-AUC bất biến dưới mọi phép biến đổi đơn điệu tăng và không phụ thuộc ngưỡng cắt cố định.
+  \item \textbf{Step-wise Average Precision (AP -- Thước đo phụ)}: Được tính theo công thức bậc thang (\texttt{average\_precision\_score} của \texttt{scikit-learn}, tránh phép nội suy hình thang làm phồng giả số liệu):
+  \begin{equation}
+    \text{AP} = \sum_{n} (R_n - R_{n-1}) P_n.
+  \end{equation}
+  Với tỷ lệ nền $1.67\%$, một số lượng nhỏ ca hợp lệ bị chấm nhầm xác suất cao ở đầu danh sách ít làm thay đổi ROC-AUC nhưng sẽ kéo tụt AP rất mạnh. Do đó, AP là kính lúp soi độ sạch ở vùng rủi ro cao nhất.
+  \item \textbf{Năng lực kiểm duyệt (\emph{Review Capacity @ Top $K\%$})}: Quy đổi trực tiếp điểm kỹ thuật thành bài toán nhân sự của ngân hàng tại $K \in \{1\%, 2\%, 5\%, 10\%\}$ giao dịch có xác suất cao nhất: \emph{Recall@K} (tỷ lệ bắt trúng tổng số vụ gian lận), \emph{Precision@K} (tỷ lệ cảnh báo đúng) và \emph{Lift} $= \text{Precision@K} / 0.0167$.
+\end{enumerate}
+
+% ==============================================================================
+\section{Quy trình chống Data Leakage và Khám phá dữ liệu (EDA)}
+% ==============================================================================
+
+\subsection{Thiết kế chia dữ liệu thống nhất và Hợp đồng kiểm thử}
+Trước khi thực hiện bất kỳ phép biến đổi đặc trưng nào, toàn bộ $699{,}960$ dòng huấn luyện được tách cố định thành hai tập thông qua tệp \texttt{data\_split.csv}:
+\begin{itemize}
+  \item \textbf{Tập phát triển (\texttt{dev}, 85\% = 594,966 dòng, 9,936 ca fraud)}: Được chia theo chiến lược \emph{5-Fold Stratified Cross-Validation} bảo toàn tỷ lệ $1.670\%$ trên từng fold. Toàn bộ dự đoán ngoài fold (\emph{Out-of-Fold -- OOF}) đều áp dụng chuẩn sắp xếp \texttt{.sort\_values("id").reset\_index(drop=True)} để đảm bảo vị trí thứ $i$ trong các mảng \texttt{oof\_*.npy} của mọi mô hình khớp tuyệt đối cùng một giao dịch.
+  \item \textbf{Tập kiểm định niêm phong (\texttt{holdout}, 15\% = 104,994 dòng, 1,753 ca fraud)}: Được niêm phong hoàn toàn trong suốt 17 thí nghiệm phát triển và chỉ mở ra đánh giá \textbf{đúng một lần duy nhất} ở bước cuối để chống quá khớp quy trình (\emph{workflow overfitting}).
+\end{itemize}
+
+Kiểm tra schema xác nhận dữ liệu không có cột dấu thời gian (\emph{timestamp}) và không có mã khách hàng định danh (\emph{customer\_id}), nên chiến lược \emph{Stratified K-Fold} là tối ưu (không dùng \emph{TimeSeriesSplit} hay \emph{GroupKFold}). Quy trình quản lý phiên bản dự án áp dụng ngưỡng chấp nhận nghiêm ngặt (\emph{acceptance gate}): cải tiến đặc trưng/tinh chỉnh siêu tham số phải đạt $\Delta\text{ROC-AUC} \ge +0.0005$; phối hợp mô hình (Ensemble) phải đạt $\Delta\text{ROC-AUC} \ge +0.0010$ so với mô hình đơn tốt nhất; và kiểm định \texttt{holdout} phải thỏa mãn $|\text{Holdout AUC} - \text{OOF AUC}| \le 0.02$. Mô hình kiểm tra sanity check \emph{DummyClassifier} cho kết quả chính xác $\text{ROC-AUC} = 0.50000$, xác nhận hàm chấm điểm và chỉ mục dữ liệu không bị rò rỉ.
+
+\begin{table}[!t]
+\renewcommand{\arraystretch}{1.15}
+\caption{Phân loại 24 đặc trưng gốc của tập dữ liệu S6E11}
+\label{tab:schema}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Nhóm (Số lượng)} & \textbf{Danh sách đặc trưng} \\
+\midrule
+Liên tục (6) & \texttt{amount\_usd}, \texttt{hours\_since\_last\_txn}, \texttt{distance\_from\_home\_km}, \\
+             & \texttt{account\_balance\_usd}, \texttt{velocity\_score}, \texttt{merchant\_risk\_score} \\
+Đếm / Rời rạc (5) & \texttt{txn\_count\_last\_24h}, \texttt{card\_age\_months}, \texttt{customer\_age}, \\
+                  & \texttt{cvv\_retry\_count}, \texttt{prior\_disputes} \\
+Chu kỳ (2) & \texttt{time\_of\_day\_hour} (24 mức), \texttt{day\_of\_week} (7 mức) \\
+Phân loại (5) & \texttt{merchant\_category} (12), \texttt{card\_type} (5), \texttt{auth\_method} (5), \\
+              & \texttt{channel} (5), \texttt{device\_type} (8) \\
+Cờ nhị phân (6) & \texttt{is\_foreign\_transaction}, \texttt{is\_new\_merchant}, \texttt{used\_vpn}, \\
+                & \texttt{ip\_country\_mismatch}, \texttt{billing\_shipping\_mismatch}, \\
+                & \texttt{is\_ai\_generated\_scam\_attempt} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Năm phát hiện cốt lõi từ EDA định hướng Feature Engineering}
+Phân tích sâu trên tập dữ liệu cho phép loại bỏ các giả thuyết sai ngay từ đầu và rút ra 5 kết luận then chốt trực tiếp dẫn đường cho quá trình kỹ thuật đặc trưng:
+\begin{enumerate}
+  \item \textbf{Dữ liệu sạch và đồng nhất phân phối Train--Test}: Tập dữ liệu có $0$ giá trị \texttt{NaN}, $0$ dòng trùng lặp. Kiểm định độ lệch phân phối giữa \texttt{train} và \texttt{test} đạt mức chênh lệch tích lũy tối đa chỉ $0.0038$, đồng thời \emph{Adversarial Validation AUC} $= 0.50$ và biến \texttt{id} hoàn toàn vô tín hiệu ($\chi^2 = 46.8$, $p = 0.564$). Nhờ đó, cải thiện trên 5-Fold CV có độ tin cậy cao khi chuyển sang Private LB.
+  \item \textbf{Lệch đuôi phải nặng và quan hệ phi đơn điệu}: Các biến \texttt{account\_balance\_usd} ($p_{99} = 9{,}083$, $\max = 99{,}701$) và \texttt{amount\_usd} ($p_{99} = 936.95$, $\max = 6{,}872.69$) có đuôi lệch phải cực đại. Hơn nữa, \texttt{amount\_usd} có tính phi đơn điệu rõ rệt (đạt đỉnh gian lận $3.45\%$ tại khoảng phân vị $p_{90}$--$p_{95}$, OOF AUC đơn biến sau bin đạt $0.5660$ so với AUC thô $0.5448$), còn \texttt{merchant\_risk\_score} (OOF AUC $0.7476$) và \texttt{velocity\_score} (OOF AUC $0.7098$) cong lồi mạnh ở đuôi cao.
+  \item \textbf{Nhảy bậc rời rạc và giá trị 0 thật}: Biến \texttt{cvv\_retry\_count} (OOF AUC $0.7057$) nhảy bậc cực gắt ($\approx 1\%$ ở mức 0, $\approx 9\%$ ở mức 1, $\approx 42\%$ ở mức 2 và $\approx 36\%$ ở mức 3). Trong khi đó, \texttt{velocity\_score == 0} (chiếm $6.9\%$ dữ liệu) là cụm giao dịch siêu sạch với tỷ lệ gian lận chỉ $0.039\%$ (thấp hơn $\approx 46$ lần so với $1.79\%$ khi $>0$). Ngoài ra, 5 cờ nhị phân hiếm có \emph{odds} nhân gần như hằng số ($\times 4.9$ đến $\times 6.8$ mỗi cờ bật thêm), biểu hiện tính \emph{cộng tính trực tiếp trên thang log-odds}.
+  \item \textbf{Đỉnh gai theo từng độ tuổi và cấu trúc phân giải mịn \texttt{q500}}: Biến \texttt{customer\_age} có các đỉnh gian lận cục bộ rất nhọn theo từng giá trị tuổi (tuổi 70 đạt $6.65\%$, 77 đạt $4.86\%$, 73 đạt $3.54\%$, 36 đạt $3.09\%$); thực hiện \emph{Target Encoding} theo từng tuổi cho OOF AUC $0.6452$, vượt xa bin-20 ($0.6269$). Hai biến \texttt{account\_balance\_usd} và \texttt{hours\_since\_last\_txn} cũng chứa cấu trúc mịn tại phân giải $q = 500$--$2{,}000$ bin ($0.5389$--$0.5420$ và $0.5843$--$0.5869$ so với $0.5141$ và $0.5636$ ở $q = 20$). Đáng chú ý, $100\%$ giá trị \texttt{customer\_age} và $97.8\%$--\,$99.5\%$ giá trị hai biến kia ở tập test đều xuất hiện trong tập train, giúp \emph{Target Encoding} khái quát hóa tốt.
+  \item \textbf{Trần cộng tính áp đảo và nhiễu chu kỳ}: Thử nghiệm độ sâu tương tác bằng \emph{HistGradientBoosting} cho thấy mô hình cộng tính thuần (\texttt{max\_depth = 1}) đã đạt \textbf{0.9432} ROC-AUC; mở lên bậc 2 chỉ tăng thêm $+0.0017$ ($0.9449$), trong khi để tự do không giới hạn độ sâu (\texttt{max\_depth = None}) lại sụt mất $-0.0084$ ($0.9365$). Ngược lại, hai biến chu kỳ \texttt{time\_of\_day\_hour} ($0.5018$) và \texttt{day\_of\_week} ($0.5047$) gần như là nhiễu trắng. Kết luận quan trọng rút ra là \emph{kiểm soát độ phức tạp và biểu diễn đúng hình dạng đơn biến quan trọng hơn khai thác tương tác bậc cao}.
+\end{enumerate}
+
+Các giả thuyết bị bác bỏ ngay từ EDA (kết quả âm) bao gồm \emph{count/frequency encoding} (chỉ đóng vai trò proxy mật độ), \emph{TE theo giá trị chính xác} cho \texttt{amount\_usd} và \texttt{merchant\_risk\_score}, cũng như coi \texttt{account\_balance\_usd} là khóa định danh tài khoản (độ thuần nhóm trùng với baseline ngẫu nhiên). Các biểu đồ thực nghiệm trực tiếp từ notebook EDA (Hình~\ref{fig:eda_continuous}, Hình~\ref{fig:eda_discrete}, Hình~\ref{fig:eda_age_spikes} và Hình~\ref{fig:eda_depth}) minh họa rõ ràng những quy luật phi tuyến và tính cộng tính làm cơ sở thiết kế đặc trưng.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/eda_continuous.png}
+\caption{Tỷ lệ gian lận thực tế theo 20 giỏ phân vị (kèm khoảng tin cậy Wilson 95\%) của 6 biến liên tục trong EDA: đường cong lồi mạnh ở \texttt{merchant\_risk\_score} và \texttt{velocity\_score}, dạng hình chuông đạt đỉnh ở $p_{90}$--$p_{95}$ của \texttt{amount\_usd}, và vùng bằng phẳng gần nhiễu của \texttt{distance\_from\_home\_km}.}
+\label{fig:eda_continuous}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/eda_discrete.png}
+\caption{Tỷ lệ gian lận theo từng giá trị rời rạc trong EDA: cú nhảy bậc gắt của \texttt{cvv\_retry\_count} ($1\% \to 9\% \to 42\% \to 36\%$), xu hướng tăng theo \texttt{txn\_count\_last\_24h}, và độ phẳng gần nhiễu của \texttt{time\_of\_day\_hour}, \texttt{day\_of\_week}.}
+\label{fig:eda_discrete}
+\end{figure*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.98\columnwidth]{figures/eda_age_spikes.png}
+\caption{Số lượng giao dịch (cột xám) so với tỷ lệ gian lận (đường xanh) theo từng giá trị \texttt{customer\_age}: xuất hiện các đỉnh gai nhọn tại tuổi 70 ($6.65\%$), 77 ($4.86\%$), 73 ($3.54\%$), trực tiếp dẫn tới biến \texttt{age\_te}.}
+\label{fig:eda_age_spikes}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    bar width=20pt,
+    width=\columnwidth,
+    height=4.4cm,
+    ylabel={ROC-AUC Holdout (EDA)},
+    xmin=0.4, xmax=4.6,
+    ymin=0.933, ymax=0.9472,
+    xtick={1,2,3,4},
+    xticklabels={
+      \texttt{depth=1}\\{\scriptsize(Cộng tính)},
+      \texttt{depth=2}\\{\scriptsize(Bậc 2)},
+      \texttt{depth=3}\\{\scriptsize(Bậc 3)},
+      \texttt{depth=None}\\{\scriptsize(31 lá)}
+    },
+    xticklabel style={align=center,font=\scriptsize},
+    yticklabel style={font=\scriptsize,/pgf/number format/fixed,/pgf/number format/precision=3},
+    nodes near coords,
+    every node near coord/.append style={font=\scriptsize,anchor=south,/pgf/number format/fixed,/pgf/number format/precision=4},
+    grid=major,
+    grid style={dashed,gray!30}
+]
+\addplot[fill=blue!65!teal,draw=blue!80!black] coordinates {
+  (1,0.9432) (2,0.9449) (3,0.9447) (4,0.9365)
+};
+\end{axis}
+\end{tikzpicture}
+\caption{Thí nghiệm EDA khảo sát độ sâu cây (\emph{HistGradientBoosting}): trần cộng tính đạt $0.9432$, tương tác bậc 2 chỉ thêm $+0.0017$, nhưng cây quá sâu (\texttt{depth=None}) bị quá khớp và sụt $-0.0084$.}
+\label{fig:eda_depth}
+\end{figure}
+
+% ==============================================================================
+\section{Mô hình Tuyến tính: Logistic Regression (G0 $\to$ G1d)}
+% ==============================================================================
+
+\subsection{Bản chất toán học và giá trị của Baseline G0}
+\emph{Logistic Regression} mô hình hóa trực tiếp log-odds (logit) của xác suất gian lận dưới dạng tổ hợp tuyến tính của các đặc trưng:
+\begin{equation}
+  z = \log\left(\frac{p}{1 - p}\right) = \beta_0 + \sum_{j=1}^{d} w_j x_j, \qquad p = \sigma(z) = \frac{1}{1 + e^{-z}},
+\end{equation}
+tối ưu hàm mất mát Cross-Entropy kèm chính quy hóa $L_2$ ($\frac{1}{2C}\|w\|_2^2$, $C=1.0$, giải bằng thuật toán \texttt{lbfgs}). Nhờ kết quả EDA cho thấy cấu trúc cộng tính chiếm ưu thế trên thang logit, mô hình tuyến tính dù rất đơn giản lại có độ hiệu chuẩn xác suất tự nhiên gần như tuyệt đối (xác suất dự đoán trung bình đạt $1.666\%$ khớp với $1.670\%$ thực tế) và chạy cực nhanh ($39.4\text{s}$ CPU cho 5 fold).
+
+Trên 24 đặc trưng gốc đưa qua \texttt{StandardScaler} và \texttt{OneHotEncoder} hoàn toàn trong từng fold, \textbf{LogReg G0} đạt mức điểm neo rất cao: $\text{ROC-AUC} = \mathbf{0.94210}$, $\text{AP} = 0.48738$, bắt được $37.50\%$ tổng số ca gian lận ở Top 1\% (trên Kaggle: Public LB $0.94261$, Private LB $0.93741$).
+
+\subsection{Phân tích nút thắt của LogReg G0 định hướng Feature Engineering}
+Mặc dù \emph{LogReg G0} đạt mốc $0.94210$ rất tốt, việc đưa trực tiếp 24 đặc trưng thô qua \texttt{StandardScaler} vấp phải ba nút thắt toán học khiến mô hình chưa khai thác hết các tín hiệu đã phát hiện trong EDA:
+\begin{itemize}
+  \item \textbf{Ngoại lai lệch đuôi phải kéo lệch siêu phẳng}: Khi chuẩn hóa tuyến tính trực tiếp \texttt{account\_balance\_usd} ($p_{99}=9{,}083$, $\max=99{,}701$) và \texttt{amount\_usd} ($p_{99}=936.95$, $\max=6{,}872.69$), một số ít điểm đuôi cực đại làm sai lệch trọng số $w$, gây nhiễu xếp hạng ở nhóm xác suất cao (kéo tụt AP).
+  \item \textbf{Vi phạm giả định tuyến tính và đơn điệu}: Phương trình đường thẳng $w_j x_j$ bị ép bước nhảy đều cho \texttt{cvv\_retry\_count} (dù thực tế nhảy gắt $1\% \to 9\% \to 42\%$), không tách riêng được cụm siêu sạch \texttt{velocity\_score == 0} ($0.039\%$), đồng thời không uốn theo đường cong hình chuông của \texttt{amount\_usd} hay độ lồi của \texttt{merchant\_risk\_score}.
+  \item \textbf{Mất cấu trúc gai rời rạc và phân giải mịn}: Các phép biến đổi trơn bỏ lọt các đỉnh rủi ro nhọn theo từng độ tuổi (tuổi 70 đạt $6.65\%$, 77 đạt $4.86\%$) và cấu trúc mịn tại phân giải $q_{500}$ của số dư, khoảng cách thời gian giao dịch.
+\end{itemize}
+Ba nút thắt này là cơ sở trực tiếp để thiết kế chuỗi cải tiến 4 bước dưới đây.
+
+\subsection{Thử nghiệm cắt lớp từng bước trên Logistic Regression (E005--E008)}
+Nhằm bóc tách chính xác đóng góp của từng biến đổi toán học, nhóm tách riêng thành 4 bước cải tiến độc lập (giữ nguyên toàn bộ siêu tham số \texttt{C=1.0}, \texttt{solver="lbfgs"}):
+
+\begin{table*}[!t]
+\renewcommand{\arraystretch}{1.18}
+\caption{Bảng kết quả cắt lớp từng bước (\emph{Stepwise Ablation}) trên Logistic Regression (85\% \texttt{dev} = 594,966 dòng)}
+\label{tab:logreg_ablation}
+\centering
+{\footnotesize\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccccr@{}}
+\toprule
+\textbf{Mã} & \textbf{Thay đổi tích lũy} & \textbf{Pooled AUC} & \textbf{$\Delta$ vs G0} & \textbf{$\Delta$ bước trước} & \textbf{Pooled AP} & \textbf{Top 1\% Rec} & \textbf{Top 2\% Rec} & \textbf{Thời gian} \\
+\midrule
+G0 & 24 đặc trưng gốc (\texttt{StandardScaler + OHE}) & 0.94210 & --- & --- & 0.48738 & 37.50\% & 51.77\% & 39.4s \\
+E005 & Step 1: $+\log(1+x)$ (4 biến lệch phải) $+$ \texttt{amount/balance} & 0.94247 & $+0.00037$ & $+0.00037$ & 0.48949 & 37.52\% & 52.01\% & 43.9s \\
+E006 & Step 2: $+$ \texttt{cvv} OHE $+$ 4 cờ ngưỡng (\texttt{n\_risk\_flags}, $=0$) & 0.94291 & $+0.00081$ & $+0.00044$ & 0.49047 & 37.69\% & 51.97\% & 38.0s \\
+E007 & Step 3: $+$ \texttt{SplineTransformer} (20 knots, bậc 3) & 0.94440 & $+0.00230$ & $+0.00149$ & 0.49854 & \textbf{38.33\%} & 52.64\% & 66.8s \\
+\textbf{E008} & \textbf{Step 4 (G1d): $+$ 3 biến In-fold TE ($m=50$)} & \textbf{0.94522} & \textbf{$+0.00312$} & \textbf{$+0.00082$} & \textbf{0.50046} & 38.25\% & \textbf{52.70\%} & 79.8s \\
+\bottomrule
+\end{tabular}}}
+\end{table*}
+
+Phân tích bản chất mức tăng qua từng bước trong Bảng~\ref{tab:logreg_ablation}:
+\begin{itemize}
+  \item \textbf{Step 1 (\texttt{E005})}: Biến đổi $\log(1+x)$ cho 4 biến liên tục lệch phải (\texttt{amount\_usd}, \texttt{hours\_since\_last\_txn}, \texttt{distance\_from\_home\_km}, \texttt{account\_balance\_usd}) nén các giá trị ngoại lai (từ $99{,}701$ xuống $\approx 11.5$), tránh hiện tượng ngoại lai kéo lệch siêu phẳng tuyến tính. Nhờ vậy, \textbf{AP tăng mạnh $+0.00211$} ($0.48738 \to 0.48949$) và độ lệch chuẩn 5 fold giảm từ $0.00200 \to 0.00188$.
+  \item \textbf{Step 2 (\texttt{E006})}: Đưa \texttt{cvv\_retry\_count} sang dạng One-Hot giải phóng giả định tuyến tính đều giữa bậc 0--1--2--3, đồng thời bổ sung 4 biến nhị phân/đếm (\texttt{is\_velocity\_zero}, \texttt{is\_txn\_24h\_zero}, \texttt{is\_cvv\_ge2}, \texttt{n\_risk\_flags}). Kết quả là \textbf{ROC-AUC bật $+0.00044$} và AP vượt $0.490$ ($0.49047$).
+  \item \textbf{Step 3 (\texttt{E007})}: Đây là bước đột phá lớn nhất của mô hình tuyến tính. Khi áp dụng \texttt{SplineTransformer(n\_knots=20, degree=3, knots="quantile")} cho 3 biến liên tục phi tuyến mạnh nhất (\texttt{merchant\_risk\_score}, \texttt{velocity\_score}, \texttt{log1p\_amount\_usd}), mỗi trục được chia làm 20 đoạn phân vị nối bằng đa thức bậc 3 mượt (điểm cắt chỉ fit trên tập train của từng fold). Mô hình vẫn giữ nguyên bản chất tuyến tính trên trọng số $w$, nhưng vẽ được đường cong hình chuông của \texttt{amount\_usd} và độ lồi của \texttt{merchant\_risk\_score}. Kết quả tăng vọt \textbf{$+0.00149$ AUC} ($0.94291 \to 0.94440$) và \textbf{$+0.00807$ AP} ($0.49047 \to 0.49854$) chỉ trong $66.8\text{s}$.
+  \item \textbf{Step 4 (\texttt{E008} -- LogReg G1d)}: Dù Spline uốn mượt được các đường cong liên tục, nó vẫn làm phẳng mất các ``đỉnh gai'' rời rạc theo từng tuổi và cấu trúc phân giải mịn 500 bin. Nhóm bổ sung 3 biến \emph{In-fold Smoothed Target Encoding} với hệ số làm mượt Laplace $m = 50.0$:
+  \begin{equation}
+    \text{TE}(g) = \frac{n_g \cdot \bar{y}_g + m \cdot \bar{y}_{\text{prior}}}{n_g + m},
+  \end{equation}
+  cho \texttt{customer\_age} (\texttt{age\_te}, 64 mức), \texttt{account\_balance\_usd} chia 500 giỏ phân vị đều (\texttt{bal\_q500\_te}) và \texttt{hours\_since\_last\_txn} chia 500 giỏ phân vị đều (\texttt{hours\_q500\_te}). Để chống rò rỉ nhãn, toàn bộ các vạch ngăn chia 500 giỏ và bảng từ điển tỷ lệ gian lận của từng giỏ chỉ được học trên phần tập huấn luyện ($X_{\text{tr}}, y_{\text{tr}}$) của từng fold rồi mới đem tra cứu sang tập kiểm chứng $X_{\text{va}}$ và tập test. Bước cuối này cộng thêm \textbf{$+0.00082$ AUC}, đẩy tổng điểm lên \textbf{0.94522} ($+0.00312$ so với G0), \textbf{AP đạt 0.50046} ($+0.01308$), Top 2\% Recall đạt $52.70\%$. Nộp kiểm chứng trên Kaggle khẳng định mức tăng trên \textbf{Private LB đạt $+0.00309$} ($0.93741 \to 0.94050$), khớp gần như tuyệt đối với mức tăng $+0.00312$ trên CV.
+\end{itemize}
+
+\textbf{Chuyển tiếp sang Random Forest}: Dù \emph{LogReg G1d} đã tiệm cận ngưỡng $0.94522$, về bản chất nó vẫn là mô hình cộng tính đơn biến ($\sum f_j(x_j)$) không tự phát hiện được các tương tác phi tuyến đa điều kiện (ví dụ số tiền lớn \emph{và} giao dịch mới \emph{và} độ tuổi rủi ro khi không có cờ nhị phân bật). Đó là lý do nhóm khảo sát tiếp mô hình phi tuyến dựa trên cây kinh điển: \emph{Random Forest}.
+
+% ==============================================================================
+\section{Mô hình Cây Độc lập (Bagging): Random Forest (G0 $\to$ Step 3)}
+% ==============================================================================
+
+\subsection{Bản chất thuật toán và nghịch lý RF G0 thua LogReg}
+\emph{Random Forest}~\cite{breiman2001} là mô hình tập hợp theo cơ chế \emph{Bagging} (Bootstrap Aggregating): huấn luyện $B = 200$ cây quyết định độc lập song song trên các tập mẫu lấy lại (bootstrap), tại mỗi nút chia chỉ xét ngẫu nhiên một tập con $m_{\text{try}}$ đặc trưng (mặc định \texttt{max\_features = "sqrt"}), sau đó lấy trung bình xác suất dự đoán của các cây:
+\begin{equation}
+  \hat{p}_{\text{RF}}(x) = \frac{1}{B} \sum_{b=1}^{B} T_b(x).
+\end{equation}
+Về mặt lý thuyết, cơ chế lấy trung bình giúp Random Forest giảm mạnh \emph{phương sai} (Variance) nhưng \textbf{không thể giảm sai số thiên vị} (Bias) của từng cây đơn lẻ.
+
+Trong thí nghiệm gốc \textbf{RF G0 (\texttt{E001})} ($200$ cây, \texttt{max\_depth = 14}, \texttt{min\_samples\_leaf = 10}), Random Forest chỉ đạt \textbf{0.93234} ROC-AUC và \textbf{0.46146} AP — thua LogReg G0 tới $-0.00976$ AUC, mất tới $558.0\text{s}$ chạy CPU và bị co cụm dải xác suất (giá trị cực đại trên tập test chỉ đạt $\max = 0.7965$). Soi lỗi đối chiếu trực tiếp giữa \emph{RF G0} và \emph{LogReg G0} trên $9{,}936$ ca gian lận trong \texttt{dev} làm rõ hai nguyên nhân cốt lõi:
+\begin{itemize}
+  \item \textbf{Đối chiếu dự đoán}: \emph{RF G0} không bắt vượt được bất kỳ ca nào mà \emph{LogReg G0} bỏ lọt (\textbf{0 ca} có $p_{\text{RF}} > 0.5, p_{\text{LR}} < 0.2$); ngược lại, \emph{LogReg G0} bắt gọn \textbf{96 ca} mà \emph{RF G0} đánh trượt ($p_{\text{LR}} > 0.5, p_{\text{RF}} < 0.2$, trung bình mang $\text{n\_flags} = 1.635$ cờ). Ngoài ra, cả hai mô hình cùng bỏ sót $2{,}374$ ca ($23.89\%$, $p < 0.05$, ít cờ với $\text{n\_flags} \approx 0.387$ và $\text{cvv\_retry\_count} \approx 0.133$ nhưng $\text{customer\_age} \approx 57.03$) và cùng báo nhầm $38$ ca sạch ($p > 0.5$).
+  \item \textbf{Pha loãng không gian chọn cột bởi 31 cột nhiễu OHE}: Khi mã hóa One-Hot \texttt{time\_of\_day\_hour} (24 cột) và \texttt{day\_of\_week} (7 cột) làm số chiều vọt lên 83 cột, quy tắc \texttt{max\_features = "sqrt"} chỉ lấy $\sqrt{83} \approx 9$ cột ngẫu nhiên tại mỗi nút, khiến cây thường xuyên bốc trúng cột nhiễu trắng thay vì biến lõi.
+  \item \textbf{Giới hạn biểu diễn quan hệ cộng tính}: Do các cây phát triển độc lập, RF rất khó cộng dồn chính xác các cờ rủi ro nhẹ và đóng góp trơn của nhiều biến mạnh cùng lúc như LogReg.
+\end{itemize}
+
+\subsection{Cải tiến từng bước trên Random Forest (E009, E010, E016)}
+Để chứng minh lập luận trên bằng thực nghiệm thay vì phỏng đoán, nhóm thực hiện 3 bước cải tiến tách bạch trên Random Forest:
+
+\begin{table*}[!t]
+\renewcommand{\arraystretch}{1.18}
+\caption{Bảng kết quả cải tiến từng bước trên Random Forest (85\% \texttt{dev} = 594,966 dòng)}
+\label{tab:rf_ablation}
+\centering
+{\footnotesize\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccccr@{}}
+\toprule
+\textbf{Mã} & \textbf{Thay đổi tích lũy} & \textbf{Pooled AUC} & \textbf{$\Delta$ vs RF G0} & \textbf{Pooled AP} & \textbf{Top 1\% Rec} & \textbf{Max Prob} & \textbf{Thời gian} \\
+\midrule
+E001 & RF G0 (24 biến gốc, 83 cột sau OHE) & 0.93234 & --- & 0.46146 & 36.40\% & 0.7965 & 558.0s \\
+E009 & Step 1: Bỏ 31 cột OHE nhiễu chu kỳ (còn 52 cột) & 0.93376 & $+0.00142$ & 0.46165 & 36.51\% & 0.8618 & 571.4s \\
+E010 & Step 2: $+$ \texttt{n\_risk\_flags}, cờ ngưỡng, 3 In-fold TE & 0.93388 & $+0.00154$ & \textbf{0.46680} & 36.25\% & 0.8648 & 610.6s \\
+\textbf{E016} & \textbf{Step 3: \texttt{max\_features=0.35, depth=16, leaf=5}} & \textbf{0.93541} & \textbf{$+0.00307$} & 0.46627 & \textbf{36.55\%} & \textbf{0.9756} & 1050.4s \\
+\bottomrule
+\end{tabular}}}
+\end{table*}
+
+Kết quả Bảng~\ref{tab:rf_ablation} giải thích trọn vẹn cơ chế vận hành của Random Forest:
+\begin{itemize}
+  \item \textbf{RF Step 1 (\texttt{E009})}: Chỉ cần bỏ 31 cột nhiễu OHE, không gian chọn biến tại mỗi nút thu gọn về các đặc trưng có tín hiệu thật. ROC-AUC tăng đều trên cả 5/5 fold, đạt tổng mức tăng \textbf{$+0.00142$} ($0.93234 \to 0.93376$), xác suất cực đại mở rộng lên $0.8618$.
+  \item \textbf{RF Step 2 (\texttt{E010})}: Bổ sung \texttt{n\_risk\_flags}, tỷ lệ \texttt{amount\_to\_balance} và 3 biến \emph{In-fold TE} từ LogReg giúp nén thông tin rủi ro đa biến vào các cột số mạnh ngay ở tầng chia trên. Dù ROC-AUC chỉ nhích nhẹ ($+0.00012$), \textbf{Average Precision bật vọt $+0.00515$} ($0.46165 \to 0.46680$) trên cả 5/5 fold và độ lệch chuẩn giảm từ $\pm 0.00274 \to \pm 0.00245$.
+  \item \textbf{RF Step 3 (\texttt{E016})}: Chuyển \texttt{max\_features} từ \texttt{"sqrt"} ($\approx 7$ cột) lên \texttt{0.35} ($\approx 19/54$ cột) để mỗi nút chia luôn thấy đủ các biến lõi, đồng thời nới \texttt{max\_depth = 16}, \texttt{min\_samples\_leaf = 5}. Bước chỉnh cấu trúc này giải phóng hiện tượng co cụm xác suất ($\text{Max Prob}: 0.7965 \to \mathbf{0.9756}$), kéo ROC-AUC tăng thêm \textbf{$+0.00153$} (tổng \textbf{$+0.00307$} so với G0, đạt $0.93541$) và kéo theo mức tăng $+0.00448$ trên Private LB ($0.92912 \to 0.93360$).
+\end{itemize}
+
+\textbf{Kết luận kiến trúc và chuyển tiếp sang GBDT}: Dù đã dọn sạch nhiễu, trang bị đủ bộ đặc trưng mạnh nhất và tối ưu cấu trúc cây (chạy tốn $1{,}050.4\text{s}$), Random Forest vẫn chạm trần ở $0.93541$ — kém cả \emph{LogReg G1d} ($0.94522$) gần $0.01$ AUC. Điều này khẳng định nút thắt nằm ở bản chất \emph{Bagging} (các cây độc lập không sửa lỗi cho nhau). Do đó, bước tiến tất yếu là chuyển sang \textbf{Gradient Boosting (GBDT)} để các cây học tuần tự trên phần dư lỗi của chuỗi cây trước.
+
+% ==============================================================================
+\section{Bước tiến GBDT và Tuning có mục tiêu}
+% ==============================================================================
+
+\subsection{Bản chất Gradient Boosting và sự khác biệt 3 họ GBDT}
+Khác với Random Forest lấy trung bình song song các cây sâu độc lập, \emph{Gradient Boosted Decision Trees} xây dựng một chuỗi $T$ cây nông nối tiếp nhau để tối thiểu hóa hàm mất mát $L(y, F(x))$ theo hướng ngược gradient âm:
+\begin{equation}
+  F_t(x) = F_{t-1}(x) + \eta \, h_t(x), \qquad r_{i,t} = -\left[\frac{\partial L(y_i, F(x_i))}{\partial F(x_i)}\right]_{F=F_{t-1}},
+\end{equation}
+trong đó $h_t(x)$ khớp phần dư $r_{i,t}$ tại bước $t$ và $\eta = 0.05$ là tốc độ học. Nhờ kết quả EDA chứng minh trần cộng tính mạnh với tương tác bậc 2 nhẹ và cây quá sâu gây quá khớp, cả 3 thư viện GBDT đều được khóa chặt độ sâu nông (\texttt{max\_depth = 4}) kèm xử lý \emph{Native Categorical} học danh sách nhãn chỉ trong từng fold:
+\begin{itemize}
+  \item \textbf{LightGBM}~\cite{ke2017}: Tăng trưởng cây theo lá tốt nhất (\emph{leaf-wise}, \texttt{num\_leaves = 15}) kết hợp kỹ thuật ghép phân loại tối ưu cho biến rời rạc (\texttt{max\_bin\_by\_feature}, $255$ bin). Ưu điểm vượt trội là hội tụ nhanh và sắp xếp thứ hạng sắc nét.
+  \item \textbf{CatBoost}~\cite{prokhorenkova2018}: Sử dụng \textbf{cây đối xứng} (\emph{oblivious trees}, toàn bộ các nút ở cùng một tầng chia chung một điều kiện ngưỡng) kết hợp kỹ thuật \emph{Ordered Target Statistics} chống rò rỉ nhãn khi mã hóa biến phân loại. Khi bật tăng tốc GPU T4, thời gian chạy giảm $12.6\times$ từ $3{,}329.8\text{s}$ CPU xuống chỉ còn \textbf{263.3s} với ROC-AUC gần như đồng nhất ($0.94579$ CPU vs $0.94577$ GPU; AP lệch nhẹ $-0.00172$ do mặc định GPU dùng \texttt{border\_count=128} và \texttt{metric\_period=5}).
+  \item \textbf{XGBoost}~\cite{chen2016}: Tăng trưởng theo tầng (\emph{depth-wise}) với thuật toán histogram khai triển Taylor bậc hai (dùng cả gradient $g_i$ và hessian $h_i$ để tối ưu cấu trúc lá và cắt tỉa).
+\end{itemize}
+
+\subsection{Thực nghiệm G1a, Kết quả Âm G1b và Tuning Hessian XGBoost}
+Kế thừa bài học từ LogReg, nhóm kiểm chứng giả thuyết chuyển giao các đặc trưng tốt nhất sang họ GBDT. Kết quả cắt lớp được tổng hợp ở Bảng~\ref{tab:gbdt_ablation}.
+
+\begin{table*}[!t]
+\renewcommand{\arraystretch}{1.18}
+\caption{So sánh G0, G1a (\texttt{+ age\_te}), Kết quả âm G1b và Tuning XGBoost trên 3 họ GBDT (85\% \texttt{dev})}
+\label{tab:gbdt_ablation}
+\centering
+{\footnotesize\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllcccccc@{}}
+\toprule
+\textbf{Mã} & \textbf{Mô hình} & \textbf{Phiên bản \& Cấu hình} & \textbf{Pooled AUC} & \textbf{$\Delta$ vs G0} & \textbf{Pooled AP} & \textbf{Fold Std} & \textbf{Top 1\% Rec} & \textbf{Cổng / Ghi chú} \\
+\midrule
+E002 & LightGBM & G0 (24 biến gốc, CPU 139.3s) & 0.94602 & --- & 0.50225 & 0.00177 & 38.27\% & Anchor GBDT \\
+\textbf{E011} & LightGBM & \textbf{G1a ($+$ \texttt{age\_te}, CPU 122.8s)} & \textbf{0.94664} & $+0.00062$ & 0.50465 & 0.00153 & 38.40\% & \textbf{ACCEPTED} (AUC \#1) \\
+E012 & LightGBM & G1b ($+$ \texttt{bal\_q500\_te}, \texttt{hours\_q500\_te}, flags) & 0.94616 & $+0.00014$ & 0.49969 & 0.00163 & 38.04\% & \textbf{REJECTED} ($-0.00048$ vs G1a) \\
+\midrule
+E004 & CatBoost & G0 (CPU 3329.8s / GPU 263.3s) & 0.94579 / 0.94577 & --- & 0.50651 / 0.50479 & 0.00200 & 38.71\% & Baseline GPU đồng bộ \\
+\textbf{E014} & CatBoost & \textbf{G1a ($+$ \texttt{age\_te}, GPU 235.8s)} & \textbf{0.94644} & $+0.00067$ & \textbf{0.50742} & 0.00173 & \textbf{38.87\%} & \textbf{AP \& Top 1\% \#1 đơn} \\
+\midrule
+E003 & XGBoost & G0 (\texttt{mcw=50}, CPU 208.9s) & 0.94423 & --- & 0.49402 & 0.00224 & 37.86\% & Bị kìm bởi \texttt{mcw=50} \\
+E013 & XGBoost & G1a ($+$ \texttt{age\_te}, \texttt{mcw=50}, 180.8s) & 0.94504 & $+0.00081$ & 0.49716 & 0.00199 & 37.88\% & Cải thiện trên cả 5 fold \\
+\textbf{E015} & XGBoost & \textbf{G1a Tuned (\texttt{mcw=5}, CPU 197.0s)} & \textbf{0.94659} & \textbf{$+0.00236$} & 0.50292 & \textbf{0.00143} & 38.37\% & \textbf{ACCEPTED} (Std nhỏ nhất) \\
+\bottomrule
+\end{tabular}}}
+\end{table*}
+
+Từ Bảng~\ref{tab:gbdt_ablation} rút ra ba bài học khoa học có giá trị thực tiễn cao:
+\begin{enumerate}
+  \item \textbf{Tại sao \texttt{age\_te} giúp đồng loạt cả 3 GBDT tăng vượt Gate ($+0.00062$ đến $+0.00081$)?} Vì các cây nông \texttt{depth = 4} (đặc biệt là cây đối xứng của CatBoost vốn buộc dùng chung một ngưỡng cho cả tầng) rất tốn nhánh nếu phải tách từng đỉnh gai tuổi đơn lẻ (tuổi 70, 77, 73). Biến \texttt{age\_te} sắp xếp toàn bộ 64 độ tuổi lên một trục rủi ro liên tục đơn điệu, giúp cây gom gọn nhóm tuổi nhạy cảm chỉ sau 1--2 lần chia. Kết quả là \textbf{LightGBM G1a} đạt ngôi đầu ROC-AUC ($0.94664$, hội tụ nhanh hơn $122.8\text{s}$ vs $139.3\text{s}$) còn \textbf{CatBoost G1a} dẫn đầu toàn dự án về đơn biến AP ($0.50742$) và Top 1% Recall ($38.87\%$).
+  \item \textbf{Kết quả âm đắt giá -- Tại sao \texttt{LGB G1b (E012)} làm rớt điểm và bị loại (\texttt{REJECTED})?} Khi đưa thêm \texttt{bal\_q500\_te}, \texttt{hours\_q500\_te}, \texttt{n\_risk\_flags} và \texttt{amount\_to\_balance} (những biến từng giúp LogReg và RF AP tăng mạnh) vào LightGBM, ROC-AUC tụt từ $0.94664 \to 0.94616$ và AP sụt mạnh $0.50465 \to 0.49969$ (Fold 0 dừng sớm bất thường ngay ở cây $293$). Nguyên nhân là hiện tượng \emph{target overfitting} nội bộ trong tập train $X_{\text{tr}}$: bảng TE được tính trực tiếp từ $y_{\text{tr}}$ không cross-fit lồng nhau; với 500 giỏ nhỏ ($\approx 16$ ca fraud/giỏ), cây GBDT chia nhánh tham lam lập tức bám vào nhiễu nhãn của các giỏ $q_{500}$ trên $X_{\text{tr}}$, trong khi \texttt{age\_te} chỉ có 64 mức ($2{,}000$--$16{,}500$ dòng/mức) nên hoàn toàn ổn định. Hơn nữa, bộ chia $255$-bin tự nhiên của LightGBM đã tự khai thác tốt cấu trúc mịn của \texttt{hours\_since\_last\_txn} và tự cộng gộp được các cờ.
+  \item \textbf{Giải thích toán học cho bước Tuning duy nhất của XGBoost (\texttt{E015})}: Trong khi XGBoost G0/G1a bị tụt lại phía sau LightGBM và CatBoost, nhóm chẩn đoán nguyên nhân nằm ở tham số \texttt{min\_child\_weight = 50}. Với hàm mất mát logloss nhị phân, trọng số tại mỗi lá là tổng \emph{Hessian} $\sum_{i \in I_L} p_i (1 - p_i)$. Vì tỷ lệ gian lận của tập dữ liệu rất thấp ($1.67\% \implies p(1-p) \approx 0.0164$/dòng), ngưỡng $50$ vô tình ép mỗi lá phải chứa ít nhất $50 / 0.0164 \approx 3{,}050$ giao dịch --- quá khắt khe làm cây \texttt{depth=4} bị bóp nghẹt. Chỉ cần hạ một tham số duy nhất \texttt{min\_child\_weight: 50 $\to$ 5} (tương ứng $\approx 305$ dòng/lá ở xác suất nền), \textbf{XGBoost G1a Tuned (\texttt{E015})} bật nhảy thêm \textbf{$+0.00155$ AUC} ($0.94504 \to \mathbf{0.94659}$), \textbf{$+0.00576$ AP} ($0.49716 \to 0.50292$), đạt độ lệch chuẩn thấp nhất toàn dự án ($\pm \mathbf{0.00143}$) và nâng Recall Top 5\% lên $71.54\%$.
+\end{enumerate}
+
+Nhờ chất lượng đã tối ưu và khớp đúng cấu trúc dữ liệu từ EDA, nhóm giữ nguyên \emph{LightGBM G1a} và \emph{CatBoost G1a} mà không lạm dụng tìm kiếm lưới hàng trăm vòng để tránh rủi ro khớp giả CV.
+
+% ==============================================================================
+\section{Ensemble / Blending, Đối chiếu Kaggle LB và Kiểm định 15\% Holdout}
+% ==============================================================================
+
+\subsection{Phân tích đa dạng mô hình và Out-of-Block Weighted Logit Blending}
+Sau giai đoạn FE và Tuning, nhóm thu được 4 mô hình lõi đại diện cho \textbf{4 cơ chế học khác biệt}: \emph{LightGBM G1a} (leaf-wise, AUC \#1), \emph{XGBoost Tuned} (depth-wise, ổn định nhất), \emph{CatBoost G1a} (oblivious trees, AP \#1) và \emph{LogReg G1d} (tuyến tính + Spline + TE), cùng ứng viên kiểm tra \emph{RF Step 3}.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figures/correlation_heatmap.png}
+\caption{Ma trận tương quan Pearson trên thang logit giữa 5 mô hình OOF ($594{,}966$ dòng \texttt{dev}). \texttt{LogReg\_G1d} có tương quan $0.9455$--$0.9503$ với khối GBDT, tạo nguồn đa dạng phi cây giá trị cao cho Ensemble.}
+\label{fig:corr_heatmap}
+\end{figure}
+
+Hình~\ref{fig:corr_heatmap} cho thấy ba mô hình GBDT tương quan rất chặt với nhau ($0.9789$--$0.9938$), đóng vai trò như một khối mô hình cây; ngược lại, \texttt{LogReg\_G1d} chỉ tương quan $0.9455$--$0.9503$ với nhóm GBDT do học dựa trên đường cong trơn Spline và siêu phẳng toàn cục.
+
+Để phân bổ tỷ lệ đóng góp hợp lý cho từng mô hình (thay vì mặc định chia đều) mà không bị lạc quan giả tạo khi tự dò rồi tự chấm trên cùng một tập dữ liệu, toàn bộ 5 fold của \texttt{dev} được tách đôi thành \textbf{Khối A (Fold 0, 1, 2)} và \textbf{Khối B (Fold 3, 4)}. Cơ chế \emph{Out-of-Block} hoạt động theo nguyên tắc chéo: bộ trọng số $w_i$ ($w_i \ge 0, \sum w_i = 1$) tìm được trên Khối A chỉ được dùng để chấm điểm dự đoán lên Khối B (chưa hề thấy lúc tìm trọng số) và ngược lại; trọng số cuối áp dụng cho tập Test lấy trung bình $w_{\text{final}} = 0.5(w_A + w_B)$. Nhóm đối chiếu giữa trộn trực tiếp xác suất (\emph{Probability Blending}) và trộn trên thang log-odds (\emph{Logit Blending}):
+\begin{equation}
+  p_{\text{logit-blend}}(x) = \sigma\!\left(\sum_{k} w_k \log\!\frac{p_k(x)}{1 - p_k(x)}\right).
+\end{equation}
+Kết quả các chiến lược trộn được trình bày trong Bảng~\ref{tab:ensemble_ablation}.
+
+\begin{table*}[!t]
+\renewcommand{\arraystretch}{1.18}
+\caption{So sánh các chiến lược Ensemble kiểm chứng Out-of-Block trên \texttt{dev} (Mốc tốt nhất đơn: \texttt{LGB\_G1a} = 0.94664 AUC; \texttt{CAT\_G1a} = 0.50742 AP)}
+\label{tab:ensemble_ablation}
+\centering
+{\footnotesize\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccl@{}}
+\toprule
+\textbf{Chiến lược Ensemble} & \textbf{Pooled AUC} & \textbf{$\Delta$ vs LGB\_G1a} & \textbf{Pooled AP} & \textbf{Std 5-fold} & \textbf{Trọng số cuối (LGB / XGB / CAT / LR / RF)} \\
+\midrule
+1. GBDT-3 Equal Prob & 0.94716 & $+0.00053$ & 0.50927 & 0.00155 & 0.333 / 0.333 / 0.333 / 0 / 0 \\
+2. 4-Model Equal Prob & 0.94754 & $+0.00091$ & 0.51204 & 0.00157 & 0.250 / 0.250 / 0.250 / 0.250 / 0 \\
+3. 4-Model Weighted Prob (OOB) & 0.94746 & $+0.00083$ & 0.51181 & 0.00157 & 0.264 / 0.241 / 0.223 / 0.272 / 0 \\
+4. 4-Model Weighted Logit (OOB) & 0.94762 & $+0.00099$ & 0.51230 & 0.00156 & 0.254 / 0.218 / 0.217 / 0.311 / 0 \\
+\textbf{5. Weighted Logit OOB (E017 -- Chọn)} & \textbf{0.94763} & \textbf{$+0.00100$} & \textbf{0.51233} & 0.00156 & \textbf{0.256 / 0.217 / 0.221 / 0.306 / 0.000} \\
+\bottomrule
+\end{tabular}}}
+\end{table*}
+
+Ba điểm then chốt giải thích kết quả Bảng~\ref{tab:ensemble_ablation}:
+\begin{itemize}
+  \item \textbf{Giá trị thực chất của \texttt{LogReg\_G1d} (30.6\% trọng số)}: Ba mô hình GBDT cộng lại nắm giữ $69.4\%$ trọng số ($0.256 + 0.217 + 0.221$), còn \texttt{LogReg\_G1d} đảm nhận $30.6\%$ đối trọng tuyến tính. Chỉ riêng việc đưa \texttt{LogReg\_G1d} vào cùng GBDT-3 (Mục 1 $\to$ Mục 2) đã kéo ngay $+0.00038$ AUC và $+0.00277$ AP.
+  \item \textbf{Tự động loại \texttt{RF\_Step3} ($w_{\text{RF}} = 0.0000$)}: Dù tương quan giữa RF và khối GBDT thấp nhất ($0.877$--$0.904$), bộ tối ưu ở cả Khối A lẫn Khối B đều gán $w_{\text{RF}} = 0.000$, chứng minh độ đa dạng chỉ phát huy tác dụng khi các mô hình đạt mặt bằng chất lượng tương đương.
+  \item \textbf{Vì sao \emph{Weighted Logit} ($0.94763$ / $0.51233$ AP) vượt trội hơn \emph{Weighted Prob} ($0.94746$ / $0.51181$ AP)?} Với tỷ lệ gian lận lệch $1.67\%$, xác suất dự đoán thường dồn sát hai biên $0$ và $1$ khiến việc cộng thẳng xác suất bị méo tuyến tính; trong khi đó, cộng trên thang log-odds (cùng không gian tuyến tính nội tại của cả LogReg và GBDT) vừa giúp hiệu chỉnh xác suất chính xác hơn (AP đạt đỉnh toàn dự án \textbf{0.51233}, Top 1\% Recall \textbf{39.03\%}, Top 2\% Recall \textbf{53.60\%}), vừa đạt chuẩn Gate \textbf{$+0.00100$} ROC-AUC.
+\end{itemize}
+
+\subsection{Đối chiếu toàn cục: 5-Fold CV vs Public LB vs Private LB}
+Nhóm lần lượt nộp các phiên bản qua từng giai đoạn lên hệ thống Kaggle để kiểm chứng tính nhất quán giữa đánh giá nội bộ (5-Fold CV) và tập kiểm tra ẩn thực tế (Public LB và Private LB). Toàn bộ 9 cột mốc đối chiếu được tổng hợp trong Bảng~\ref{tab:kaggle_lb} và minh họa trực quan trên Hình~\ref{fig:cv_vs_lb}.
+
+\begin{table}[!t]
+\renewcommand{\arraystretch}{1.15}
+\caption{Đối chiếu điểm ROC-AUC qua các cột mốc trên CV, Public LB và Private LB}
+\label{tab:kaggle_lb}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Phiên bản mô hình} & \textbf{5-Fold CV} & \textbf{Public LB} & \textbf{Private LB} \\
+\midrule
+Random Forest G0 & 0.93234 & 0.93266 & 0.92912 \\
+\textbf{Random Forest Step 3 Tuned} & 0.93541 & 0.93696 & \textbf{0.93360} \\
+Logistic Regression G0 & 0.94210 & 0.94261 & 0.93741 \\
+\textbf{Logistic Regression G1d} & 0.94522 & 0.94529 & \textbf{0.94050} \\
+LightGBM G0 & 0.94602 & 0.94691 & 0.94312 \\
+CatBoost G1a (GPU) & 0.94644 & 0.94653 & 0.94350 \\
+LightGBM G1a & \textbf{0.94664} & 0.94645 & 0.94372 \\
+XGBoost G1a Tuned & 0.94659 & 0.94673 & 0.94385 \\
+\textbf{Ensemble V1 (E017)} & \textbf{0.94763} & \textbf{0.94750} & \textbf{0.94390} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=\columnwidth,
+    height=5.2cm,
+    ylabel={ROC-AUC},
+    ymin=0.928, ymax=0.9495,
+    xtick=data,
+    symbolic x coords={RF0,RFS3,LR0,LR4,LGB0,CAT1,LGB1,XGBt,Ens},
+    xticklabel style={rotate=32,anchor=east,font=\scriptsize},
+    yticklabel style={font=\scriptsize,/pgf/number format/fixed,/pgf/number format/precision=3},
+    legend style={at={(0.98,0.05)},anchor=south east,font=\scriptsize,fill=white,fill opacity=0.85},
+    grid=major,
+    grid style={dashed,gray!30}
+]
+\addplot[color=blue,mark=square*,thick] coordinates {
+  (RF0,0.93234) (RFS3,0.93541) (LR0,0.94210) (LR4,0.94522) (LGB0,0.94602) (CAT1,0.94644) (LGB1,0.94664) (XGBt,0.94659) (Ens,0.94763)
+};
+\addlegendentry{5-Fold CV}
+\addplot[color=orange!90!black,mark=triangle*,thick] coordinates {
+  (RF0,0.93266) (RFS3,0.93696) (LR0,0.94261) (LR4,0.94529) (LGB0,0.94691) (CAT1,0.94653) (LGB1,0.94645) (XGBt,0.94673) (Ens,0.94750)
+};
+\addlegendentry{Public LB}
+\addplot[color=teal,mark=*,thick] coordinates {
+  (RF0,0.92912) (RFS3,0.93360) (LR0,0.93741) (LR4,0.94050) (LGB0,0.94312) (CAT1,0.94350) (LGB1,0.94372) (XGBt,0.94385) (Ens,0.94390)
+};
+\addlegendentry{Private LB}
+\end{axis}
+\end{tikzpicture}
+\caption{Diễn biến ROC-AUC đồng pha giữa 5-Fold CV, Public LB và Private LB qua 9 cột mốc (thứ hạng giữa các họ mô hình khớp 100\%, \emph{Ensemble V1} đứng đầu tuyệt đối trên cả ba bảng).}
+\label{fig:cv_vs_lb}
+\end{figure}
+
+Bảng~\ref{tab:kaggle_lb} và Hình~\ref{fig:cv_vs_lb} khẳng định hai kết luận quan trọng:
+\begin{enumerate}
+  \item \textbf{Ensemble đứng số 1 tuyệt đối trên cả 3 mặt trận}: Đạt $0.94763$ CV, $0.94750$ Public LB và \textbf{0.94390 Private LB} (tăng tổng cộng \textbf{$+0.00649$} trên Private LB so với Baseline \emph{LogReg G0} $0.93741$).
+  \item \textbf{Minh chứng thực nghiệm cho nguyên tắc ``Tin cậy CV hơn Public LB''}: Khi chuyển từ \texttt{LightGBM G0} sang \texttt{LightGBM G1a} ($+$ \texttt{age\_te}), điểm Public LB giảm nhẹ $0.94691 \to 0.94645$ ($-0.00046$) do cỡ mẫu Public nhỏ hơn và có nhiễu ngẫu nhiên; tuy nhiên trên Private LB, \texttt{LightGBM G1a} lại tăng chuẩn xác từ $0.94312 \to \mathbf{0.94372}$ ($+0.00060$), trùng khớp gần như hoàn toàn với mức tăng $+0.00062$ của 5-Fold CV. Đồng thời, \texttt{XGBoost Tuned} đạt ngôi đầu đơn lẻ trên Private LB ($0.94385$) hoàn toàn tương ứng với việc có độ lệch chuẩn CV thấp nhất toàn dự án ($\pm 0.00143$).
+\end{enumerate}
+
+\subsection{Kiểm định cuối trên 15\% Holdout niêm phong (\texttt{v1.0.0-final-holdout})}
+Để khép lại quy trình đánh giá một cách nghiêm ngặt, nhóm tiến hành mở niêm phong tập \textbf{15\% \texttt{holdout}} ($104{,}994$ dòng) đúng một lần duy nhất: toàn bộ 4 mô hình chỉ được huấn luyện trên 85\% \texttt{dev} với số cây khóa cứng theo trung bình CV ($\text{LGB}=500$, $\text{XGB}=550$, $\text{CAT}=1600$, tuyệt đối không dùng \emph{early stopping} trên holdout) và trộn bằng đúng bộ trọng số \texttt{E017}.
+
+\begin{table}[!t]
+\renewcommand{\arraystretch}{1.15}
+\caption{Kết quả kiểm định trên 15\% Holdout niêm phong ($104{,}994$ giao dịch, $1{,}753$ ca fraud)}
+\label{tab:holdout_audit}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Mô hình (chỉ fit trên \texttt{dev})} & \textbf{Holdout AUC} & \textbf{Holdout AP} & \textbf{Top 1\% Rec} \\
+\midrule
+\texttt{LogReg\_G1d} & 0.94383 & 0.51564 & 39.25\% \\
+\texttt{CAT\_G1a} (GPU) & 0.94624 & 0.51985 & 39.30\% \\
+\texttt{XGB\_Tuned} (\texttt{mcw=5}) & 0.94659 & 0.51298 & 38.96\% \\
+\texttt{LGB\_G1a} & 0.94708 & 0.51475 & 38.51\% \\
+\midrule
+\textbf{Ensemble E017 (Weighted Logit)} & \textbf{0.94719} & \textbf{0.52451} & \textbf{39.53\%} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Kết quả trong Bảng~\ref{tab:holdout_audit} cho thấy \textbf{Generalization Gap} trên tập \texttt{holdout} so với 5-Fold OOF CV ($0.94763$) chỉ là \textbf{$-0.00044$} ($0.94719 - 0.94763$), nhỏ hơn ngưỡng hợp đồng ($|\text{gap}| \le 0.02$) tới 45 lần (\textbf{PASS}). Hơn nữa, \textbf{Holdout AP đạt 0.52451} (vượt $+0.00466$ so với mô hình đơn tốt nhất trên holdout). Về mặt vận hành ngân hàng, nếu nhân sự chỉ kiểm duyệt thủ công \textbf{Top 1\%} ($1{,}049$ giao dịch nghi ngờ nhất), hệ thống bắt gọn \textbf{39.53\%} tổng số vụ gian lận với độ chính xác $66.06\%$ (\textbf{Lift $39.57\times$}); tại \textbf{Top 2\%} ($2{,}099$ giao dịch) bắt được \textbf{54.14\%} (Lift $27.08\times$); tại \textbf{Top 5\%} đạt \textbf{71.42\%}; và \textbf{Top 10\%} gom trọn \textbf{83.00\%} tổng số vụ gian lận ($1{,}455 / 1{,}753$ ca).
+
+\begin{table}[!t]
+\renewcommand{\arraystretch}{1.15}
+\caption{Tổng kết 4 mặt trận của phiên bản phát hành cuối \texttt{v1.0.0-final-holdout}}
+\label{tab:final_4boards}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccl@{}}
+\toprule
+\textbf{Tập đánh giá} & \textbf{ROC-AUC} & \textbf{AP} & \textbf{Kết luận kiểm chứng} \\
+\midrule
+5-Fold OOF CV (85\% \texttt{dev}) & 0.94763 & 0.51233 & $\pm 0.00156$, đạt Gate $+0.00100$ \\
+15\% Holdout niêm phong & 0.94719 & 0.52451 & Gap $-0.00044$ (\textbf{PASS}), Lift Top 1\% $39.57\times$ \\
+Kaggle Public LB & 0.94750 & --- & \#1 toàn bộ các lần nộp \\
+Kaggle Private LB & \textbf{0.94390} & --- & \#1 tuyệt đối ($+0.00649$ vs Baseline) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ==============================================================================
+\section{Kết luận và Hướng phát triển}
+% ==============================================================================
+Báo cáo đã thiết lập và chứng minh một quy trình thực nghiệm học máy có tính kỷ luật cao trên bài toán phát hiện gian lận thẻ tín dụng S6E11. Bằng việc kết hợp chiến lược tách cố định \texttt{data\_split.csv} chống rò rỉ dữ liệu, phân tích lỗi định hướng kỹ thuật đặc trưng (\texttt{log1p}, \texttt{SplineTransformer}, \emph{In-fold Target Encoding}), phân tích cơ chế thuật toán để giải thích sự thua kém của \emph{Bagging} và tinh chỉnh đúng nút thắt \emph{Hessian} (\texttt{min\_child\_weight}) của \emph{XGBoost}, hệ thống \emph{Weighted Logit Ensemble} gồm 4 họ mô hình đa dạng đạt \textbf{0.94763} OOF ROC-AUC, \textbf{0.94719} Holdout ROC-AUC và \textbf{0.94390} Kaggle Private LB (Bảng~\ref{tab:final_4boards}).
+
+Trong các nghiên cứu tiếp theo cho hệ thống thực tế, nhóm đề xuất hai hướng mở rộng chính: (1) xây dựng mô hình tối ưu chi phí theo ngưỡng cắt động (\emph{Cost-Sensitive Thresholding}) gắn trực tiếp với tổn thất giao dịch bỏ lọt so với chi phí xác minh khách hàng; và (2) thử nghiệm bổ sung một mô hình mạng nơ-ron dạng bảng (\emph{MLP/TabNet} với \emph{Entity Embeddings}) vào tổ hợp \emph{Weighted Logit} để khai thác thêm nguồn đa dạng phi cây bên cạnh \emph{Logistic Regression}.
+
+\balance
+
+\begin{thebibliography}{5}
+
+\bibitem{kaggle_s6e11}
+Kaggle, ``Predicting Credit Card Fraud --- Playground Series Season 6, Episode 11,'' \url{https://www.kaggle.com/competitions/playground-series-s6e11}, 2026.
+
+\bibitem{breiman2001}
+L.~Breiman, ``Random Forests,'' \emph{Machine Learning}, vol.~45, no.~1, pp.~5--32, Oct.~2001.
+
+\bibitem{chen2016}
+T.~Chen and C.~Guestrin, ``XGBoost: A Scalable Tree Boosting System,'' in \emph{Proc. 22nd ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining (KDD)}, San Francisco, CA, USA, 2016, pp.~785--794.
+
+\bibitem{ke2017}
+G.~Ke \emph{et al.}, ``LightGBM: A Highly Efficient Gradient Boosting Decision Tree,'' in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, vol.~30, 2017, pp.~3146--3154.
+
+\bibitem{prokhorenkova2018}
+L.~Prokhorenkova, G.~Gusev, A.~Vorobev, A.~V. Dorogush, and A.~Gulin, ``CatBoost: Unbiased Boosting with Categorical Features,'' in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, vol.~31, 2018, pp.~6638--6648.
+
+\end{thebibliography}
+
+\end{document}
+
