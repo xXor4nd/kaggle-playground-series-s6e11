@@ -1,0 +1,16 @@
+{
+  "id": "nguyendunn/s6e11-eda-runner",
+  "title": "s6e11-eda-runner",
+  "code_file": "EDA.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "competition_sources": [
+    "playground-series-s6e11"
+  ],
+  "dataset_sources": [],
+  "kernel_sources": []
+}
