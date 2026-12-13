@@ -1,0 +1,495 @@
+\documentclass[9pt, conference, a4paper, compsocconf]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[top=2.2cm, bottom=2.4cm, left=1.65cm, right=1.65cm]{geometry}
+\headsep = 0.6cm
+\headheight = 0.9cm
+\footskip = 0.9cm
+\voffset = -0.5cm
+
+\usepackage{balance}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\DeclareGraphicsExtensions{.pdf,.jpeg,.png,.jpg}
+\usepackage{textcomp}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes,calc}
+\usepackage{subcaption}
+\usepackage{caption}
+\captionsetup{
+  font={footnotesize},
+  justification=centering,
+  singlelinecheck=false
+}
+
+\definecolor{uetnavy}{RGB}{18,52,86}
+\definecolor{uetteal}{RGB}{0,122,120}
+\definecolor{accentamber}{RGB}{210,115,10}
+
+\renewcommand{\sectionmark}[1]{\markright{\MakeUppercase{#1}}}
+\renewcommand{\headrulewidth}{0pt}
+
+\makeatletter
+\def\ps@IEEEtitlepagestyle{%
+  \def\@oddhead{\hfil \small{\textit{Machine Learning (INT3405E 3) -- Group BOAT | Kaggle Playground Series S6E11}}\hfil}%
+  \def\@evenhead{\hfil \small{\textit{Machine Learning (INT3405E 3) -- Group BOAT | Kaggle Playground Series S6E11}}\hfil}%
+  \def\@oddfoot{\scriptsize \thepage \hfil}%
+  \def\@evenfoot{\scriptsize \hfil \thepage}%
+}
+
+\def\@maketitle{%
+  \newpage
+  \null
+  \begin{center}%
+    {%
+      \fontsize{15}{18}\selectfont
+      \bfseries \@title \par
+    }%
+    \vskip 1.8em%
+    {%
+      \fontsize{9}{11}\selectfont
+      \begin{tabular}[t]{c}%
+        \@author
+      \end{tabular}\par
+    }%
+  \end{center}%
+  \par
+}
+
+\renewenvironment{abstract}
+  {\normalfont
+   \@IEEEabskeysecsize
+   \setlength{\parindent}{0pt}
+   \noindent
+   \if@twocolumn
+     \bfseries\textit{\abstractname}: 
+   \else
+     \begin{center}\textbf{\abstractname}\end{center}
+   \fi}
+  {\par}
+
+\renewenvironment{IEEEkeywords}
+  {\normalfont
+   \@IEEEabskeysecsize
+   \vspace{0.3em}
+   \setlength{\parindent}{0pt}
+   \noindent
+   {\bfseries\itshape \IEEEkeywordsname: }\ignorespaces}
+  {\par}
+
+\def\IEEEbibitemsep{2.0pt plus .5pt}
+\makeatother
+
+\begin{document}
+\pagenumbering{gobble}
+\fontsize{9}{10.5}\selectfont
+\fancyhead[RE,LO]{\centering{\small{\textit{Machine Learning (INT3405E 3) -- Group BOAT | Credit Card Fraud Detection (S6E11)}}}}
+
+\title{Building and Optimizing a Credit Card Fraud Detection System:\\From Linear Models and Decision Trees to Weighted Logit Ensemble}
+
+\author{\IEEEauthorblockN{24021410 - Do Van Duc\IEEEauthorrefmark{1}, 24021434 - Nguyen Trung Dung\IEEEauthorrefmark{1}, 24021530 - Nguyen Le Nam Khanh\IEEEauthorrefmark{1}}
+  \IEEEauthorblockA{\IEEEauthorrefmark{1}VNU University of Engineering and Technology (UET-VNU), Course INT3405E 3 -- Group 7 - BOAT}
+  \IEEEauthorblockA{Source Code \& Version Control: \url{https://github.com/xXor4nd/kaggle-playground-series-s6e11}}
+}
+
+\maketitle
+
+\begin{abstract}
+Detecting credit card fraud on the \emph{Kaggle Playground Series S6E11} dataset (699,960 training transactions, 1.670\% fraud rate, 1:58.9 class imbalance) requires strong probability ranking and strict control against data leakage. Instead of running random tests or using complex models from the start, this report builds a clear step-by-step workflow guided by Exploratory Data Analysis (EDA). We split the training set into an 85\% development set (\texttt{dev}, 594,966 rows with 5-Fold Stratified CV) and a sealed 15\% validation set (\texttt{holdout}, 104,994 rows). Starting from \emph{Logistic Regression G0} (0.94210 ROC-AUC), we apply step-by-step Feature Engineering (\texttt{log1p}, One-Hot Encoding, \emph{SplineTransformer}, and \emph{In-fold Target Encoding}) to raise the linear model to 0.94522 ROC-AUC. Next, we test \emph{Random Forest} (0.93234 $\to$ 0.93541) to show why Bagging hits a bias limit on mainly additive data, and then move to three \emph{Gradient Boosted Decision Trees} (GBDT) families (LightGBM, CatBoost, XGBoost). By combining four diverse model families with \emph{Out-of-Block Weighted Logit Blending} (Block A $\leftrightarrow$ Block B), the final system reaches \textbf{0.94763} OOF ROC-AUC and \textbf{0.51233} Average Precision, along with \textbf{0.94750} on Kaggle Public LB and \textbf{0.94390} on Private LB. Opening the sealed 15\% \texttt{holdout} set one time gives \textbf{0.94719} ROC-AUC (a Generalization Gap of only $-0.00044$) and \textbf{0.52451} Average Precision, confirming that our pipeline does not overfit Cross-Validation.
+\end{abstract}
+
+\begin{IEEEkeywords}
+\textbf{\textit{credit card fraud detection; imbalanced data; Feature Engineering; Logistic Regression; Random Forest; GBDT; Weighted Logit Ensemble; Data Leakage.}}
+\end{IEEEkeywords}
+
+\IEEEpeerreviewmaketitle
+
+% ==============================================================================
+\section{Problem Statement and Evaluation Metrics}
+% ==============================================================================
+
+\subsection{Problem Context and the ``Accuracy Trap''}
+Credit card fraud detection is a binary classification problem on large tabular data. In the \emph{Kaggle Playground Series S6E11} competition~\cite{kaggle_s6e11}, the training set has $N = 699{,}960$ transactions and the test set has $299{,}984$ transactions, with 24 input features across 5 feature types. However, the target \texttt{is\_fraud} has only $11{,}689$ positive cases, which is just $1.670\%$ of the data (an imbalance ratio of about $1 : 58.9$).
+
+Because the classes are so imbalanced, standard Accuracy is misleading: a simple model that predicts every transaction as normal (\texttt{is\_fraud = 0}) still gets $98.33\%$ Accuracy while catching zero fraud cases. Instead, a fraud scoring model must output a continuous risk probability $p_i \in [0, 1]$ so that the riskiest transactions appear at the top of the list.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figures/eda_label_imbalance.png}
+\caption{Imbalanced target distribution ($1:58.9$) in the training set: fraud accounts for only $1.670\%$ ($11{,}689 / 699{,}960$ transactions).}
+\label{fig:label_imbalance}
+\end{figure}
+
+\subsection{Two Core Evaluation Metrics}
+To evaluate both overall ranking quality and top-list cleanliness on imbalanced data, we use two complementary metrics:
+\begin{enumerate}
+  \item \textbf{ROC-AUC (Primary Metric)}: Measures the probability that a randomly chosen fraud transaction receives a higher score than a randomly chosen normal transaction:
+  \begin{equation}
+    \text{ROC-AUC} = \frac{\text{\#pairs } (y_i=1, y_j=0: p_i > p_j) + 0.5 \cdot \text{\#ties}}{|\mathcal{P}| \cdot |\mathcal{N}|}.
+  \end{equation}
+  Geometrically, ROC-AUC is the area under the step-shaped curve $(FPR, TPR)$ formed as we lower the threshold step by step. A curve closer to the top-left corner $(0, 1)$ catches more fraud at the same false-alarm rate.
+  \item \textbf{Step-wise Average Precision (AP -- Secondary Metric)}: Computed using step-wise Precision without trapezoidal interpolation (\texttt{average\_precision\_score} in \texttt{scikit-learn}):
+  \begin{equation}
+    \text{AP} = \sum_{n} (R_n - R_{n-1}) P_n,
+  \end{equation}
+  which averages the cumulative Precision at every rank where a true fraud case is caught. With a $1.67\%$ base fraud rate, a few normal cases wrongly pushed near the top barely change ROC-AUC, but they cause AP to drop quickly. Therefore, combining \textbf{ROC-AUC} (global ranking) with \textbf{AP} (top-rank purity) gives a clear and fair evaluation.
+\end{enumerate}
+
+% ==============================================================================
+\section{Anti-Leakage Workflow and Exploratory Data Analysis}
+% ==============================================================================
+
+\subsection{Data Split Design, Pooled OOF, and Testing Rules}
+Before applying any feature transformation, all $699{,}960$ training rows are fixed and split into two parts in \texttt{data\_split.csv}:
+\begin{itemize}
+  \item \textbf{Development set (\texttt{dev}, 85\% = 594,966 rows, 9,936 fraud cases)}: Split using \emph{5-Fold Stratified Cross-Validation} so that every fold keeps the same $1.670\%$ fraud rate. All Out-of-Fold (OOF) predictions follow \texttt{.sort\_values("id").reset\_index(drop=True)} so row $i$ in every \texttt{oof\_*.npy} array matches the exact same transaction.
+  \item \textbf{Sealed Holdout set (\texttt{holdout}, 15\% = 104,994 rows, 1,753 fraud cases)}: Kept completely locked during the entire development process and opened \textbf{only once} at the end to prevent workflow overfitting.
+\end{itemize}
+
+Schema checks show there is no timestamp column and no \texttt{customer\_id} column, so \emph{Stratified 5-Fold} is the proper split strategy. Every parameter-learning step (\texttt{StandardScaler}, \texttt{SplineTransformer}, $q_{500}$ bin edges, and \emph{Target Encoding} tables) is fitted only on the 4 training folds ($X_{\text{tr}}, y_{\text{tr}}$) and then applied to the validation fold ($X_{\text{va}}$) and test set.
+
+We use \textbf{Pooled OOF AUC} (joining all 5 clean validation slices into one single 594,966-row \texttt{oof} vector and scoring it once against $y_{\text{dev}}$) rather than only averaging the 5 fold scores (\emph{Mean Fold AUC}) for two reasons: (1) Ensemble optimization needs a full row-aligned prediction array; and (2) comparing \texttt{Pooled OOF} with \texttt{Mean Fold} checks whether probability scales shift across folds. Across all experiments, both numbers stay almost identical (difference $< 0.0001$), proving that our 5-Fold split is stable. In addition, we set clear Acceptance Gates: a Feature Engineering or tuning step must add $\Delta\text{ROC-AUC} \ge +0.0005$; the Ensemble must beat the best single model by $\ge +0.0010$; and the final Holdout check requires $|\text{Holdout AUC} - \text{OOF AUC}| \le 0.02$.
+
+\begin{table}[!t]
+\renewcommand{\arraystretch}{1.15}
+\caption{Summary of the 24 Raw Input Features in Kaggle S6E11}
+\label{tab:schema}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Feature Group (Count)} & \textbf{Feature Names} \\
+\midrule
+Continuous (6) & \texttt{amount\_usd}, \texttt{hours\_since\_last\_txn}, \texttt{distance\_from\_home\_km}, \\
+               & \texttt{account\_balance\_usd}, \texttt{velocity\_score}, \texttt{merchant\_risk\_score} \\
+Discrete / Count (5) & \texttt{txn\_count\_last\_24h}, \texttt{card\_age\_months}, \texttt{customer\_age}, \\
+                     & \texttt{cvv\_retry\_count}, \texttt{prior\_disputes} \\
+Cyclical (2) & \texttt{time\_of\_day\_hour} (24 levels), \texttt{day\_of\_week} (7 levels) \\
+Categorical (5) & \texttt{merchant\_category} (12), \texttt{card\_type} (5), \texttt{auth\_method} (5), \\
+                & \texttt{channel} (5), \texttt{device\_type} (8) \\
+Binary Flags (6) & \texttt{is\_foreign\_transaction}, \texttt{is\_new\_merchant}, \texttt{used\_vpn}, \\
+                 & \texttt{ip\_country\_mismatch}, \texttt{billing\_shipping\_mismatch}, \\
+                 & \texttt{is\_ai\_generated\_scam\_attempt} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Six Key EDA Findings Guiding Feature Engineering}
+Exploring all 24 features (Table~\ref{tab:schema}) leads directly to six clear findings:
+\begin{enumerate}
+  \item \textbf{Clean Data and Matching Train--Test Distributions}: The data has $0$ missing values (\texttt{NaN}) and $0$ duplicate rows. \emph{Adversarial Validation AUC} is $0.50$, and \texttt{id} carries no signal ($p = 0.564$). Thus, gains on 5-Fold CV transfer reliably to Kaggle Private LB.
+  \item \textbf{Non-linear Shapes, Bell Curve, and Heavy Right Skew}: Across 20 quantile bins (Fig.~\ref{fig:eda_continuous}), \texttt{merchant\_risk\_score} (AUC $0.749$) and \texttt{velocity\_score} ($0.711$) curve sharply upward in the last 4 bins. Meanwhile, \texttt{amount\_usd} ($0.545$) forms a bell shape peaking at $3.45\%$ in bin 18 ($p_{90}$--$p_{95}$) before dropping to $2.4\%$, and \texttt{hours\_since\_last\_txn} jumps to $3.6\%$ at bin 0 and then flattens. Both \texttt{account\_balance\_usd} ($p_{99} = 9{,}083$, $\max = 99{,}701$, $11.0\times$) and \texttt{amount\_usd} ($p_{99} = 937$, $\max = 6{,}873$, $7.3\times$) have extreme right tails that distort linear scaling. Also, the group \texttt{velocity\_score == 0} ($6.9\%$ of rows, $48{,}499$ transactions) has a fraud rate of only \textbf{0.039\%} ($46\times$ safer than $1.791\%$ when $>0$).
+  \item \textbf{Fine-Resolution Binning Check (\texttt{q20 $\to$ q500 $\to$ q2000})}: Testing 5-Fold OOF Target Encoding (smoothing $m=50$) on the flatter continuous features shows that \texttt{hours\_since\_last\_txn} improves from $0.5635$ (\texttt{q20}) to \textbf{0.5709} (\texttt{q500}) before falling to $0.5533$ (\texttt{q2000}), while \texttt{account\_balance\_usd} jumps from $0.5142$ (\texttt{q20}) to \textbf{0.5377} (\texttt{q500}) and drops slightly to $0.5348$ (\texttt{q2000}). Thus, \textbf{500 bins (\texttt{q500})} is the best balance ($\approx 950$ training rows per bin) without small-sample noise. In contrast, \texttt{distance\_from\_home\_km} stays near $0.50$ at every resolution ($0.5023 \to 0.5101 \to 0.5063$), proving it is mostly noise, so we do not build TE for it.
+  \item \textbf{Step Jumps in Discrete Counts and Cyclical Noise}: In Fig.~\ref{fig:eda_discrete}, \texttt{cvv\_retry\_count} ($0.708$) jumps sharply ($0.9\% \to 9.0\% \to 42.0\% \to 36.3\%$); \texttt{txn\_count\_last\_24h} ($0.620$) is very clean at $0$ ($0.233\%$). Meanwhile, \texttt{time\_of\_day\_hour} ($0.500$) and \texttt{day\_of\_week} ($0.508$) stay flat around the $1.67\%$ average, with every $95\%$ error bar crossing the mean line.
+  \item \textbf{Single-Age Spikes and Five Rare Risk Flags}: Checking sample counts in Fig.~\ref{fig:eda_age_spikes} confirms that sharp peaks at ages 70 ($6.65\%$), 77 ($4.86\%$), 73 ($3.54\%$), and 36 ($3.09\%$) each contain $2{,}000$--$9{,}000$ rows, so they are real patterns rather than noise. In-fold Target Encoding per exact age (\texttt{age\_te}, 64 ages) reaches \textbf{0.6452} OOF-AUC, beating 20-bin grouping ($0.6269$). For binary flags, setting aside frequent \texttt{is\_new\_merchant} and counting active flags among the 5 rare high-risk flags (\texttt{is\_foreign}, \texttt{used\_vpn}, \texttt{ip\_mismatch}, \texttt{billing\_shipping\_mismatch}, \texttt{is\_ai\_scam}) reveals a sharp rise in fraud rate: \textbf{1.07\%} (0 flags) $\to$ \textbf{6.86\%} (1 flag) $\to$ \textbf{26.35\%} (2 flags) $\to$ \textbf{65.06\%} (3+ flags).
+  \item \textbf{Strong Additive Structure}: Testing tree depth with \emph{HistGradientBoosting} (Fig.~\ref{fig:eda_depth}) shows that a purely additive model (\texttt{max\_depth = 1}, no feature interactions) already reaches \textbf{0.9432} ROC-AUC. Adding depth-2 interactions adds only $+0.0017$ ($0.9449$), whereas letting trees grow freely (\texttt{max\_depth = None}) drops accuracy by $-0.0084$ ($0.9365$) due to overfitting. This clearly motivates starting with a linear model: \emph{Logistic Regression}.
+\end{enumerate}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/eda_continuous.png}
+\caption{Observed fraud rate across 20 quantile bins (with 95\% confidence intervals) for the 6 continuous features: steep convex curves for \texttt{merchant\_risk\_score} and \texttt{velocity\_score}, a bell shape for \texttt{amount\_usd}, and flat regions in \texttt{account\_balance\_usd} and \texttt{distance\_from\_home\_km}.}
+\label{fig:eda_continuous}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/eda_discrete.png}
+\caption{Fraud rate across discrete and cyclical values: sharp step jump in \texttt{cvv\_retry\_count}, sharp spikes in \texttt{customer\_age}, and flat noise in \texttt{time\_of\_day\_hour} and \texttt{day\_of\_week}.}
+\label{fig:eda_discrete}
+\end{figure*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.98\columnwidth]{figures/eda_age_spikes.png}
+\caption{Transaction count (gray bars) vs. fraud rate (blue line) across \texttt{customer\_age}: peaks at age 70 ($6.65\%$), 77 ($4.86\%$), and 73 ($3.54\%$) have thousands of samples, supporting \texttt{age\_te}.}
+\label{fig:eda_age_spikes}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \foreach \gx in {1.00, 2.45, 3.90, 5.35} \draw[dashed, gray!30] (\gx,0) -- (\gx,3.35);
+  \foreach \gy in {0.46, 1.61, 2.76} \draw[dashed, gray!30] (0,\gy) -- (6.35,\gy);
+  \draw[black!75, line width=0.5pt] (0,0) rectangle (6.35, 3.35);
+  \foreach \gy/\gl in {0.46/0.935, 1.61/0.940, 2.76/0.945} {
+    \draw (0,\gy) -- (-0.08,\gy);
+    \node[left, font=\scriptsize, inner sep=2pt] at (-0.08,\gy) {\gl};
+  }
+  \node[font=\scriptsize, rotate=90] at (-0.95,1.67) {ROC-AUC (Validation EDA)};
+  \node[below, font=\scriptsize, align=center] at (1.00,-0.04) {\texttt{depth=1}\\{\tiny(Additive)}};
+  \node[below, font=\scriptsize, align=center] at (2.45,-0.04) {\texttt{depth=2}\\{\tiny(Order-2)}};
+  \node[below, font=\scriptsize, align=center] at (3.90,-0.04) {\texttt{depth=3}\\{\tiny(Order-3)}};
+  \node[below, font=\scriptsize, align=center] at (5.35,-0.04) {\texttt{depth=None}\\{\tiny(31 leaves)}};
+  \fill[uetteal, draw=uetnavy] (0.58,0) rectangle (1.42,2.346); \node[above, font=\scriptsize, inner sep=1.5pt] at (1.00,2.346) {0.9432};
+  \fill[uetteal, draw=uetnavy] (2.03,0) rectangle (2.87,2.737); \node[above, font=\scriptsize, inner sep=1.5pt] at (2.45,2.737) {0.9449};
+  \fill[uetteal, draw=uetnavy] (3.48,0) rectangle (4.32,2.691); \node[above, font=\scriptsize, inner sep=1.5pt] at (3.90,2.691) {0.9447};
+  \fill[uetteal, draw=uetnavy] (4.93,0) rectangle (5.77,0.805); \node[above, font=\scriptsize, inner sep=1.5pt] at (5.35,0.805) {0.9365};
+\end{tikzpicture}
+\caption{EDA depth experiment using \emph{HistGradientBoosting}: the purely additive model (\texttt{depth=1}) already achieves $0.9432$, while unconstrained depth (\texttt{depth=None}) overfits and drops $-0.0084$.}
+\label{fig:eda_depth}
+\end{figure}
+
+% ==============================================================================
+\section{Linear Model: Logistic Regression (G0 $\to$ G1d)}
+% ==============================================================================
+
+\subsection{Model Theory and Baseline G0}
+\emph{Logistic Regression} models the log-odds (logit) of fraud probability as a weighted linear sum of input features:
+\begin{equation}
+  z = \log\left(\frac{p}{1 - p}\right) = \beta_0 + \sum_{j=1}^{d} w_j x_j, \qquad p = \sigma(z) = \frac{1}{1 + e^{-z}},
+\end{equation}
+minimizing Cross-Entropy (Log-Loss) with $L_2$ Ridge regularization ($\frac{1}{2C}\|w\|_2^2$, $C=1.0$, solver \texttt{lbfgs}) to keep weights stable. Because the data is mostly additive (Fig.~\ref{fig:eda_depth}), the model gives well-calibrated probabilities (mean predicted probability $1.666\%$ vs. $1.670\%$ actual) and runs in just $39.4\text{s}$ CPU across 5 folds.
+
+Using the 24 raw features with in-fold \texttt{StandardScaler} and \texttt{OneHotEncoder}, \textbf{LogReg G0} achieves \textbf{0.94210} Pooled OOF ROC-AUC and \textbf{0.48738} AP (Kaggle Public LB $0.94261$, Private LB $0.93741$).
+
+\subsection{Three Limitations of G0 and Stepwise Feature Engineering (E005--E008)}
+Applying raw \texttt{StandardScaler} directly to the 24 features leaves three clear issues from EDA: (1) right-skewed outliers pull the linear scale; (2) straight lines cannot fit the jump in \texttt{cvv\_retry\_count} or the bell shape of \texttt{amount\_usd}; and (3) smooth lines miss single-age spikes and \texttt{q500} structure. We fix these step by step while keeping hyperparameters fixed (\texttt{C=1.0}, \texttt{lbfgs}), as summarized in Table~\ref{tab:logreg_ablation}.
+
+\begin{table*}[!t]
+\renewcommand{\arraystretch}{1.18}
+\caption{Stepwise Ablation Results on Logistic Regression (85\% \texttt{dev} = 594,966 rows)}
+\label{tab:logreg_ablation}
+\centering
+{\footnotesize\setlength{\tabcolsep}{5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llcccccr@{}}
+\toprule
+\textbf{ID} & \textbf{Cumulative Change} & \textbf{Pooled AUC} & \textbf{$\Delta$ vs G0} & \textbf{$\Delta$ prev step} & \textbf{Pooled AP} & \textbf{$\Delta$ AP vs G0} & \textbf{Time} \\
+\midrule
+G0 & 24 raw features (\texttt{StandardScaler + OHE}) & 0.94210 & --- & --- & 0.48738 & --- & 39.4s \\
+E005 & Step 1: $+\log(1+x)$ (4 skewed vars) $+$ \texttt{amount/balance} & 0.94247 & $+0.00037$ & $+0.00037$ & 0.48949 & $+0.00211$ & 43.9s \\
+E006 & Step 2: $+$ \texttt{cvv} OHE $+$ 4 flags (\texttt{n\_risk\_flags}, $=0$) & 0.94291 & $+0.00081$ & $+0.00044$ & 0.49047 & $+0.00309$ & 38.0s \\
+E007 & Step 3: $+$ \texttt{SplineTransformer} (20 knots, degree 3) & 0.94440 & $+0.00230$ & $+0.00149$ & 0.49854 & $+0.01116$ & 66.8s \\
+\textbf{E008} & \textbf{Step 4 (G1d): $+$ 3 In-fold TE features ($m=50$)} & \textbf{0.94522} & \textbf{$+0.00312$} & \textbf{$+0.00082$} & \textbf{0.50046} & \textbf{$+0.01308$} & 79.8s \\
+\bottomrule
+\end{tabular}}}
+\end{table*}
+
+Key insights from Table~\ref{tab:logreg_ablation}:
+\begin{itemize}
+  \item \textbf{Step 1 (\texttt{E005})}: Applying $\log(1+x)$ to 4 right-skewed features (\texttt{amount\_usd}, \texttt{hours\_since\_last\_txn}, \texttt{distance\_from\_home\_km}, \texttt{account\_balance\_usd}) and adding \texttt{amount\_to\_balance}. The outlier ratio $\max / p_{99}$ drops from $7.3\times$ and $11.0\times$ down to $1.3\times$ for both \texttt{amount\_usd} and \texttt{balance\_usd}, stopping normal high-balance transactions from getting high scores. As a result, \textbf{AP rises strongly by $+0.00211$} (about $6\times$ the AUC gain) and 5-fold std drops from $0.00200$ to $0.00188$.
+  \item \textbf{Step 2 (\texttt{E006})}: Moving \texttt{cvv\_retry\_count} to One-Hot (4 levels $0, 1, 2, 3$) removes the forced linear slope and captures the sharp $1 \to 2$ jump ($9\% \to 42\%$). Adding 4 flags/counts (\texttt{is\_velocity\_zero}, \texttt{is\_txn\_24h\_zero}, \texttt{is\_cvv\_ge2}, \texttt{n\_risk\_flags}) pushes \textbf{ROC-AUC up $+0.00044$} to $0.94291$ and AP to $0.49047$.
+  \item \textbf{Step 3 (\texttt{E007})}: Applying in-fold \texttt{SplineTransformer(n\_knots=20, degree=3, knots="quantile")} to \texttt{merchant\_risk\_score}, \texttt{velocity\_score}, and \texttt{amount\_usd} gives the biggest boost. Cubic splines bend smoothly to fit both the convex curve and the bell shape while \textbf{keeping the additive structure}. It does not overfit because each training fold has $\sim 476{,}000$ rows ($\sim 25{,}000$ rows per segment) together with $L_2$ penalty. AUC jumps \textbf{$+0.00149$} ($0.94440$) and AP jumps \textbf{$+0.00807$} ($0.49854$).
+  \item \textbf{Step 4 (\texttt{E008} -- LogReg G1d)}: Adding 3 \emph{In-fold Smoothed Target Encoding} features ($m = 50.0$):
+  \begin{equation}
+    \text{TE}(g) = \frac{n_g \cdot \bar{y}_g + m \cdot \bar{y}_{\text{prior}}}{n_g + m},
+  \end{equation}
+  for \texttt{customer\_age} (\texttt{age\_te}, 64 ages), \texttt{account\_balance\_usd} across 500 quantile bins (\texttt{bal\_q500\_te}), and \texttt{hours\_since\_last\_txn} across 500 bins (\texttt{hours\_q500\_te}). Smoothing ($m=50$) preserves real peaks in large groups (e.g., age 70 with $n=2{,}500,\; \bar{y}=6.65\%$ stays $\approx 6.55\%$) while pulling noisy tiny groups toward the $1.67\%$ prior (e.g., $n=10,\; \bar{y}=20.0\%$ shrinks to $\approx 4.72\%$). All bin edges and lookup maps are fitted strictly inside $(X_{\text{tr}}, y_{\text{tr}})$ per fold (unseen values default to $1.67\%$). This adds $+0.00082$ AUC to reach \textbf{0.94522} ($+0.00312$ over G0), lifts \textbf{AP past 0.50} ($0.50046$), and raises Kaggle Private LB by \textbf{$+0.00309$} ($0.93741 \to 0.94050$).
+\end{itemize}
+
+\textbf{Bridge to Random Forest}: Despite its high score, \emph{LogReg G1d} remains an additive sum ($\sum f_j(x_j)$) that cannot learn multi-feature interactions on its own. Next, we evaluate \emph{Random Forest}.
+
+% ==============================================================================
+\section{Independent Trees (Bagging): Random Forest (G0 $\to$ Step 3)}
+% ==============================================================================
+
+\subsection{Bagging Theory and Why RF G0 Trails LogReg G0}
+\emph{Random Forest}~\cite{breiman2001} trains $B = 200$ decision trees in parallel on bootstrap samples, testing a random subset of features at each split (\texttt{max\_features = "sqrt"}) and averaging their probabilities:
+\begin{equation}
+  \hat{p}_{\text{RF}}(x) = \frac{1}{B} \sum_{b=1}^{B} T_b(x).
+\end{equation}
+Averaging independent trees lowers \emph{Variance}, but \textbf{cannot reduce Bias}.
+
+In the baseline \textbf{RF G0 (\texttt{E001})} ($200$ trees, \texttt{max\_depth = 14}, \texttt{min\_samples\_leaf = 10}, $83$ columns after OHE, $558.0\text{s}$), Random Forest scores only \textbf{0.93234} ROC-AUC and \textbf{0.46146} AP --- trailing LogReg G0 by $-0.00976$ AUC with squeezed probabilities ($\text{Max Prob} = 0.7965$). Comparing errors across all $9{,}936$ fraud rows in \texttt{dev} shows that \emph{RF G0} beats LogReg G0 on \textbf{0 cases}, while \emph{LogReg G0} beats RF on \textbf{96 cases} (averaging $1.635$ active risk flags). Two issues cause this gap: (1) $31$ flat OHE noise columns from \texttt{hour} and \texttt{day} ($37.3\%$ of all columns) dilute the random feature pool ($\sqrt{83}\approx 9$ features per split); and (2) independent trees struggle to combine multiple weak flags smoothly.
+
+\subsection{Stepwise Improvements on Random Forest (E009, E010, E016)}
+Table~\ref{tab:rf_ablation} summarizes three targeted improvements on Random Forest:
+
+\begin{table*}[!t]
+\renewcommand{\arraystretch}{1.18}
+\caption{Stepwise Ablation Results on Random Forest (85\% \texttt{dev} = 594,966 rows)}
+\label{tab:rf_ablation}
+\centering
+{\footnotesize\setlength{\tabcolsep}{5.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccccr@{}}
+\toprule
+\textbf{ID} & \textbf{Cumulative Change} & \textbf{Pooled AUC} & \textbf{$\Delta$ vs RF G0} & \textbf{Pooled AP} & \textbf{Max Prob} & \textbf{Time} \\
+\midrule
+E001 & RF G0 (24 raw features, 83 columns after OHE) & 0.93234 & --- & 0.46146 & 0.7965 & 558.0s \\
+E009 & Step 1: Drop 31 cyclical OHE noise columns (52 left) & 0.93376 & $+0.00142$ & 0.46165 & 0.8618 & 571.4s \\
+E010 & Step 2: $+$ \texttt{n\_risk\_flags}, 4 flags/ratio, 3 In-fold TE & 0.93388 & $+0.00154$ & \textbf{0.46680} & 0.8648 & 610.6s \\
+\textbf{E016} & \textbf{Step 3: \texttt{max\_features=0.35, depth=16, leaf=5}} & \textbf{0.93541} & \textbf{$+0.00307$} & 0.46627 & \textbf{0.9756} & 1050.4s \\
+\bottomrule
+\end{tabular}}}
+\end{table*}
+
+\begin{itemize}
+  \item \textbf{RF Step 1 (\texttt{E009})}: Removing all 31 OHE columns from \texttt{time\_of\_day\_hour} (24) and \texttt{day\_of\_week} (7) reduces input width from $83 \to 52$. AUC improves across all 5 folds by \textbf{$+0.00142$} ($0.93376$) and Max Prob expands to $0.8618$.
+  \item \textbf{RF Step 2 (\texttt{E010})}: Transferring 8 strong engineered features from LogReg --- 5 flags/ratio (\texttt{n\_risk\_flags}, \texttt{velocity==0}, \texttt{txn\_24h==0}, \texttt{cvv\_ge2}, \texttt{amt/bal}) and 3 In-fold TE features (\texttt{age\_te}, \texttt{hours\_q500\_te}, \texttt{bal\_q500\_te}). Giving trees these compact signals near the root splits boosts \textbf{AP by $+0.00515$} ($0.46680$) across all 5 folds and lowers std ($\pm 0.00274 \to \pm 0.00245$).
+  \item \textbf{RF Step 3 (\texttt{E016})}: Raising \texttt{max\_features} from \texttt{"sqrt"} ($\approx 7$ columns) to \texttt{0.35} ($\approx 19/54$ columns), setting \texttt{depth=16}, and lowering \texttt{leaf=5}. This adds \textbf{$+0.00153$} AUC (total \textbf{$+0.00307$} over G0, reaching $0.93541$), unlocks Max Prob to \textbf{0.9756}, and lifts Private LB by $+0.00448$ ($0.92912 \to 0.93360$).
+\end{itemize}
+
+\textbf{Bridge to GBDT}: Even after noise removal, FE, and tuning ($1{,}050.4\text{s}$), Bagging hits a ceiling at $0.93541$ (still nearly $0.01$ AUC behind \emph{LogReg G1d}) because independent trees cannot fix each other's errors. This leads directly to \textbf{Gradient Boosting (GBDT)}.
+
+% ==============================================================================
+\section{Gradient Boosting (GBDT) and Targeted Tuning}
+% ==============================================================================
+
+\subsection{Sequential Boosting and Shared G0 Setup}
+Unlike Random Forest, \emph{Gradient Boosted Decision Trees} grow a sequence of $T$ shallow trees one after another, so each new tree fits the remaining error (negative gradient) of earlier trees:
+\begin{equation}
+  F_t(x) = F_{t-1}(x) + \eta \, h_t(x), \qquad (\eta = 0.05).
+\end{equation}
+We train three major GBDT families side by side:
+\begin{itemize}
+  \item \textbf{LightGBM}~\cite{ke2017}: Splits by best leaf (\emph{leaf-wise}, \texttt{num\_leaves = 15}) with a 255-bin histogram algorithm.
+  \item \textbf{CatBoost}~\cite{prokhorenkova2018}: Uses \emph{symmetric trees} (one shared threshold per depth level) and \emph{Ordered Target Statistics}.
+  \item \textbf{XGBoost}~\cite{chen2016}: Splits level by level (\emph{depth-wise}) using second-order Taylor optimization (Gradient and Hessian).
+\end{itemize}
+To compare all three models fairly and follow our EDA findings, G0 fixes a shared setup: shallow trees (\texttt{max\_depth = 4}), regularization $L_2 = 5.0$ and $L_1 = 1.0$, learning rate \texttt{lr = 0.05}, \texttt{subsample = 0.8}, \texttt{colsample = 0.8}, \texttt{early\_stopping = 100}, and a minimum leaf size of $50$ to keep probability estimates smooth.
+
+\subsection{G1a (+ \texttt{age\_te}) and XGBoost Hessian Tuning}
+Table~\ref{tab:gbdt_ablation} compares G0, G1a, and XGBoost tuning across the three GBDT families.
+
+\begin{table*}[!t]
+\renewcommand{\arraystretch}{1.18}
+\caption{Comparison of G0, G1a (\texttt{+ age\_te}), and XGBoost Tuning across 3 GBDT Families (85\% \texttt{dev})}
+\label{tab:gbdt_ablation}
+\centering
+{\footnotesize\setlength{\tabcolsep}{5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllcccccl@{}}
+\toprule
+\textbf{ID} & \textbf{Model} & \textbf{Version \& Setup} & \textbf{Pooled AUC} & \textbf{$\Delta$ vs G0} & \textbf{Pooled AP} & \textbf{Fold Std} & \textbf{Time} & \textbf{Status / Note} \\
+\midrule
+E002 & LightGBM & G0 (24 raw features) & 0.94602 & --- & 0.50225 & 0.00177 & 139.3s CPU & GBDT Anchor \\
+\textbf{E011} & LightGBM & \textbf{G1a ($+$ \texttt{age\_te})} & \textbf{0.94664} & $+0.00062$ & 0.50465 & 0.00153 & 122.8s CPU & \textbf{ACCEPTED} (AUC \#1) \\
+\midrule
+E004 & CatBoost & G0 (Shared GPU setup) & 0.94577 & --- & 0.50479 & 0.00200 & 263.3s GPU & Shared GPU Baseline \\
+\textbf{E014} & CatBoost & \textbf{G1a ($+$ \texttt{age\_te}, GPU)} & \textbf{0.94644} & $+0.00067$ & \textbf{0.50742} & 0.00173 & 235.8s GPU & \textbf{Single AP \#1} \\
+\midrule
+E003 & XGBoost & G0 (\texttt{mcw=50}) & 0.94423 & --- & 0.49402 & 0.00224 & 208.9s CPU & Limited by \texttt{mcw=50} \\
+E013 & XGBoost & G1a ($+$ \texttt{age\_te}, \texttt{mcw=50}) & 0.94504 & $+0.00081$ & 0.49716 & 0.00199 & 180.8s CPU & Improved on 5/5 folds \\
+\textbf{E015} & XGBoost & \textbf{G1a Tuned (\texttt{mcw=5})} & \textbf{0.94659} & \textbf{$+0.00236$} & 0.50292 & \textbf{0.00143} & 197.0s CPU & \textbf{ACCEPTED} (Lowest Std) \\
+\bottomrule
+\end{tabular}}}
+\end{table*}
+
+Two key lessons stand out from Table~\ref{tab:gbdt_ablation}:
+\begin{enumerate}
+  \item \textbf{Consistent Gain from \texttt{age\_te} alone (G1a)}: Shallow trees with \texttt{depth = 4} (especially CatBoost's symmetric trees) spend many splits separating single age spikes ($70, 77, 73$). Putting all 64 ages onto one ordered risk axis via \texttt{age\_te} lets trees separate high-risk ages in just 1--2 splits. All three GBDT families pass the Acceptance Gate ($+0.00062$ to $+0.00081$ AUC), reduce Fold Std, and train faster. \textbf{LightGBM G1a} leads single-model AUC ($0.94664$), while \textbf{CatBoost G1a} leads single-model AP ($0.50742$).
+  \item \textbf{XGBoost Tuning (\texttt{E015}) -- Fixing the Hessian Limit}: Unlike LightGBM's \texttt{min\_child\_samples = 50} (row count), XGBoost's \texttt{min\_child\_weight} measures total \emph{Hessian} $\sum_{i \in \text{leaf}} p_i(1-p_i)$. With a $1.67\%$ fraud rate, each row has mean Hessian $p(1-p) \approx 0.0164$, so \texttt{mcw = 50} silently forces every leaf to hold at least $50 / 0.0164 \approx 3{,}050$ rows --- blocking \texttt{depth=4} trees from splitting well. Lowering only this parameter to \texttt{mcw = 5} ($\approx 305$ rows/leaf) lifts XGBoost by \textbf{$+0.00155$ AUC} ($0.94659$), \textbf{$+0.00576$ AP}, achieves the lowest 5-Fold Std in the project ($\pm \mathbf{0.00143}$), and puts all three GBDTs at the same level ($0.9464$--$0.9466$).
+\end{enumerate}
+
+% ==============================================================================
+\section{Ensemble and Sealed 15\% Holdout Audit}
+% ==============================================================================
+
+\subsection{Model Diversity and Out-of-Block Weighted Logit Blending}
+At this stage, we have four strong models from four distinct learning methods: \emph{LightGBM G1a} (leaf-wise), \emph{XGBoost Tuned} (depth-wise), \emph{CatBoost G1a} (symmetric trees), and \emph{LogReg G1d} (linear $+$ Splines $+$ TE), plus \emph{RF Step 3}. As shown in Fig.~\ref{fig:corr_heatmap}, the three GBDTs correlate tightly ($0.9789$--$0.9938$), while \texttt{LogReg\_G1d} correlates only $0.9455$--$0.9503$ with them, providing valuable non-tree diversity.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figures/correlation_heatmap.png}
+\caption{Pearson correlation matrix on logit predictions across 5 OOF models ($594{,}966$ \texttt{dev} rows): \texttt{LogReg\_G1d} shows only $0.9455$--$0.9503$ correlation with the GBDT models.}
+\label{fig:corr_heatmap}
+\end{figure}
+
+We combine predictions using \textbf{Weighted Logit} blending: first convert each probability $p_k(x) \in (0,1)$ to log-odds $z_k(x) = \operatorname{logit}(p_k(x)) = \ln\frac{p_k(x)}{1-p_k(x)}$, take a weighted sum ($\sum_{k=1}^{M} w_k = 1,\; w_k \ge 0$), and apply the Sigmoid function:
+\begin{equation}
+  p_{\text{ens}}(x) = \sigma\!\left(\sum_{k=1}^{M} w_k \, z_k(x)\right) = \frac{1}{1 + \exp\!\left(-\sum_{k=1}^{M} w_k \, z_k(x)\right)}.
+\end{equation}
+Blending in log-odds space is especially effective for imbalanced fraud data ($1.67\%$): predicted probabilities pack tightly near $0$ and $1$ (for instance, $0.001$ vs. $0.01$ represents a $10\times$ risk difference that linear probability averaging blurs out), whereas $\operatorname{logit}$ stretches both tails linearly so model weights act at full strength. To avoid weight overfitting, the 5 folds are split into \textbf{Block A (Folds 0--2)} and \textbf{Block B (Folds 3--4)}: weights optimizing Log-Loss via \texttt{SLSQP} are learned on Block A to score Block B and vice versa (\emph{Out-of-Block}), then averaged as $0.5(w_A + w_B)$. Results are listed in Table~\ref{tab:ensemble_ablation}.
+
+\begin{table*}[!t]
+\renewcommand{\arraystretch}{1.18}
+\caption{Out-of-Block Ensemble Comparison on \texttt{dev} (Best Single: \texttt{LGB\_G1a} = 0.94664 AUC; \texttt{CAT\_G1a} = 0.50742 AP)}
+\label{tab:ensemble_ablation}
+\centering
+{\footnotesize\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccl@{}}
+\toprule
+\textbf{Ensemble Strategy} & \textbf{Pooled AUC} & \textbf{$\Delta$ vs LGB\_G1a} & \textbf{Pooled AP} & \textbf{5-Fold Std} & \textbf{Final Weights (LGB / XGB / CAT / LR / RF)} \\
+\midrule
+1. GBDT-3 Equal Prob & 0.94716 & $+0.00053$ & 0.50927 & 0.00155 & 0.333 / 0.333 / 0.333 / 0 / 0 \\
+2. 4-Model Weighted Prob (OOB) & 0.94746 & $+0.00083$ & 0.51181 & 0.00157 & 0.264 / 0.241 / 0.223 / 0.272 / 0 \\
+\textbf{3. Weighted Logit E017 (Selected)} & \textbf{0.94763} & \textbf{$+0.00100$} & \textbf{0.51233} & 0.00156 & \textbf{0.256 / 0.217 / 0.221 / 0.306 / 0.000} \\
+\bottomrule
+\end{tabular}}}
+\end{table*}
+
+In Table~\ref{tab:ensemble_ablation}, adding \texttt{LogReg\_G1d} to the 3 GBDTs (Strategy $1 \to 2$) immediately boosts AUC ($+0.00030$) and AP ($+0.00254$). Even though \texttt{LogReg\_G1d} ranks fourth on its own, optimization assigns it the largest weight ($30.6\%$) for its non-tree diversity, while \texttt{RF\_Step3} is pushed to $0.0\%$. Moving to log-odds blending in the final \textbf{Weighted Logit E017} reaches \textbf{0.94763} Pooled AUC ($+0.00100$ over the best single model, passing the Acceptance Gate) and \textbf{0.51233} Pooled AP.
+
+\subsection{Final Audit on the Sealed 15\% Holdout (\texttt{v1.0.0-final-holdout})}
+At the final step, we open the sealed \textbf{15\% \texttt{holdout}} set ($104{,}994$ rows) one time only. All four models are fitted solely on 85\% \texttt{dev} and blended using the \texttt{E017} weights (Table~\ref{tab:holdout_audit}).
+
+\begin{table}[!t]
+\renewcommand{\arraystretch}{1.15}
+\caption{Independent Audit Results on the Sealed 15\% Holdout Set ($104{,}994$ transactions, $1{,}753$ fraud cases)}
+\label{tab:holdout_audit}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Model} & \textbf{ROC-AUC} & \textbf{Average Precision (AP)} \\
+\midrule
+\texttt{LogReg\_G1d} & 0.94383 & 0.51564 \\
+\texttt{CAT\_G1a} (GPU) & 0.94624 & 0.51985 \\
+\texttt{XGB\_Tuned} (\texttt{mcw=5}) & 0.94659 & 0.51298 \\
+\texttt{LGB\_G1a} & 0.94708 & 0.51475 \\
+\midrule
+\textbf{Ensemble E017 (15\% Holdout)} & \textbf{0.94719} & \textbf{0.52451} \\
+Reference: Ensemble E017 (5-Fold OOF) & 0.94763 & 0.51233 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+As shown in Table~\ref{tab:holdout_audit}, the \textbf{Generalization Gap} between Holdout and 5-Fold OOF CV ($0.94719 - 0.94763$) is only \textbf{$-0.00044$}, which is $45\times$ smaller than the $\pm 0.02$ tolerance (\textbf{PASS}). \textbf{Holdout AP reaches 0.52451}, beating every single model on the unseen holdout data. Table~\ref{tab:final_4boards} summarizes all four evaluation sets of \texttt{v1.0.0-final-holdout}.
+
+\begin{table}[!t]
+\renewcommand{\arraystretch}{1.15}
+\caption{Summary across Four Evaluation Boards for \texttt{v1.0.0-final-holdout}}
+\label{tab:final_4boards}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Evaluation Set} & \textbf{ROC-AUC} & \textbf{Average Precision (AP)} \\
+\midrule
+5-Fold OOF CV (85\% \texttt{dev}) & \textbf{0.94763} & 0.51233 \\
+15\% Sealed Holdout & \textbf{0.94719} & \textbf{0.52451} \\
+Kaggle Public LB & \textbf{0.94750} & --- \\
+Kaggle Private LB & \textbf{0.94390} & --- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ==============================================================================
+\section{Conclusion}
+% ==============================================================================
+This report presented a disciplined machine learning workflow for credit card fraud detection on Kaggle S6E11, built on strict anti-leakage rules (\texttt{85\% dev} / \texttt{15\% holdout}) and clear EDA evidence. By tailoring Feature Engineering to each algorithm's structure (\texttt{log1p}, One-Hot Encoding, and \emph{SplineTransformer} for \emph{Logistic Regression}; removing 31 noisy OHE columns for \emph{Random Forest}; keeping only \texttt{age\_te} and fixing the \emph{Hessian} leaf constraint for \emph{GBDT}), the four-family \emph{Weighted Logit Ensemble} achieved \textbf{0.94763} OOF ROC-AUC, \textbf{0.94719} Holdout ROC-AUC, \textbf{0.52451} Holdout AP, and \textbf{0.94390} Kaggle Private LB, confirming the value of evidence-driven feature design and model diversity.
+
+\balance
+
+\begin{thebibliography}{5}
+
+\bibitem{kaggle_s6e11}
+Kaggle, ``Predicting Credit Card Fraud --- Playground Series Season 6, Episode 11,'' \url{https://www.kaggle.com/competitions/playground-series-s6e11}, 2026.
+
+\bibitem{breiman2001}
+L.~Breiman, ``Random Forests,'' \emph{Machine Learning}, vol.~45, no.~1, pp.~5--32, Oct.~2001.
+
+\bibitem{chen2016}
+T.~Chen and C.~Guestrin, ``XGBoost: A Scalable Tree Boosting System,'' in \emph{Proc. 22nd ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining (KDD)}, San Francisco, CA, USA, 2016, pp.~785--794.
+
+\bibitem{ke2017}
+G.~Ke \emph{et al.}, ``LightGBM: A Highly Efficient Gradient Boosting Decision Tree,'' in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, vol.~30, 2017, pp.~3146--3154.
+
+\bibitem{prokhorenkova2018}
+L.~Prokhorenkova, G.~Gusev, A.~Vorobev, A.~V. Dorogush, and A.~Gulin, ``CatBoost: Unbiased Boosting with Categorical Features,'' in \emph{Advances in Neural Information Processing Systems (NeurIPS)}, vol.~31, 2018, pp.~6638--6648.
+
+\end{thebibliography}
+
+\end{document}

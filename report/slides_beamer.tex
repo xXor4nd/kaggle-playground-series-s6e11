@@ -1,0 +1,1405 @@
+\documentclass[aspectratio=169,9pt]{beamer}
+\usepackage[utf8]{vietnam}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\DeclareGraphicsExtensions{.pdf,.jpeg,.png,.jpg}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes,calc}
+
+% --- Theme & Custom Navy/Teal Palette ---
+\usetheme{Madrid}
+\setbeamersize{text margin left=7mm,text margin right=7mm}
+\setlength{\leftmargini}{1.15em}
+\setbeamertemplate{itemize/enumerate body begin}{\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\setlength{\parsep}{0pt}}
+\definecolor{uetnavy}{RGB}{18,52,86}
+\definecolor{uetteal}{RGB}{0,122,120}
+\definecolor{accentamber}{RGB}{210,115,10}
+\definecolor{softbg}{RGB}{244,247,250}
+
+\setbeamercolor{structure}{fg=uetnavy}
+\setbeamercolor{palette primary}{bg=uetnavy,fg=white}
+\setbeamercolor{palette secondary}{bg=uetteal,fg=white}
+\setbeamercolor{palette tertiary}{bg=uetnavy,fg=white}
+\setbeamercolor{frametitle}{bg=uetnavy,fg=white}
+\setbeamercolor{title}{bg=uetnavy,fg=white}
+\setbeamercolor{block title}{bg=uetnavy,fg=white}
+\setbeamercolor{block body}{bg=softbg,fg=black}
+\setbeamercolor{block title alerted}{bg=accentamber,fg=white}
+\setbeamercolor{block body alerted}{bg=softbg,fg=black}
+\setbeamercolor{block title example}{bg=uetteal,fg=white}
+\setbeamercolor{block body example}{bg=softbg,fg=black}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[default]
+
+% --- Metadata ---
+\title[Phát hiện Gian lận Thẻ tín dụng (S6E11)]{Phát hiện Gian lận Thẻ tín dụng \\Kaggle Playground S6E11}
+\author[Nhóm 7 -- BOAT]{24021410 - Đỗ Văn Đức \and 24021434 - Nguyễn Trung Dũng \and 24021530 - Nguyễn Lê Nam Khánh}
+\institute[UET-VNU | INT3405E 3]{Trường Đại học Công nghệ, ĐHQGHN (UET-VNU) -- Lớp INT3405E 3\\}
+\date{14/12/2026}
+
+\begin{document}
+
+% ==============================================================================
+% SLIDE 1: TITLE
+% ==============================================================================
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ==============================================================================
+% SLIDE 2: PROBLEM & ACCURACY TRAP
+% ==============================================================================
+\begin{frame}{1. Đặt vấn đề và ``Bẫy Accuracy''}
+\begin{columns}[c,onlytextwidth]
+  \column{0.52\textwidth}
+  \begin{block}{Bài toán Kaggle Playground S6E11}
+    \footnotesize
+    \begin{itemize}
+      \item Tập train: \textbf{699,960} giao dịch; Tập test: \textbf{299,984} giao dịch.
+      \item \textbf{24 đặc trưng đầu vào} thuộc 5 nhóm: 6 liên tục, 5 rời rạc, 2 chu kỳ, 5 phân loại và 6 cờ nhị phân.
+      \item Nhãn \texttt{is\_fraud}: chỉ \textbf{11,689} ca dương tính (\textbf{1.670\%}, tỷ lệ mất cân bằng $1:58.9$).
+    \end{itemize}
+  \end{block}
+  \vspace{0.3em}
+  \begin{alertblock}{Tại sao không dùng Accuracy? (``Bẫy Accuracy'')}
+    \footnotesize
+    \begin{itemize}
+      \item Mô hình ``lười biếng'' đoán toàn bộ hợp lệ (\texttt{0}) vẫn đạt \textbf{98.33\%} Accuracy nhưng bắt được \textbf{0} vụ gian lận!
+      \item Ngân hàng cần đầu ra \textbf{xác suất rủi ro} $p_i \in [0, 1]$ để sắp xếp thứ tự nghi ngờ trước khi quyết định khóa thẻ.
+    \end{itemize}
+  \end{alertblock}
+  \column{0.45\textwidth}
+  \centering
+  \includegraphics[width=\linewidth,height=4.4cm,keepaspectratio]{figures/eda_label_imbalance.png}\\
+  \vspace{0.25em}
+  {\scriptsize Phân phối nhãn mất cân bằng $1:58.9$ (trục log \& tỷ lệ phần trăm): lớp gian lận chỉ chiếm $1.670\%$.}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 3: SHARED 5-TRANSACTION EXAMPLE FOR 2 METRICS
+% ==============================================================================
+\begin{frame}{2a. Ví dụ Minh họa Chung cho 2 Thước đo (ROC-AUC \& AP)}
+\centering
+\begin{minipage}{0.86\textwidth}
+  \begin{block}{Giả lập đầu ra mô hình trên 5 giao dịch (xếp theo xác suất $p$ giảm dần)}
+  \centering
+  \normalsize
+  {\renewcommand{\arraystretch}{1.35}\setlength{\tabcolsep}{12pt}
+  \begin{tabular}{@{}clcc@{}}
+  \toprule
+  \textbf{Hạng} & \textbf{Giao dịch} & \textbf{Xác suất dự đoán ($p$)} & \textbf{Nhãn thật} \\
+  \midrule
+  Top 1 & Giao dịch A & 0.95 & \textcolor{accentamber!90!black}{\textbf{1 (Fraud)}} \\
+  Top 2 & Giao dịch B & 0.80 & 0 (Sạch) \\
+  Top 3 & Giao dịch C & 0.70 & \textcolor{accentamber!90!black}{\textbf{1 (Fraud)}} \\
+  Top 4 & Giao dịch D & 0.40 & 0 (Sạch) \\
+  Top 5 & Giao dịch E & 0.10 & 0 (Sạch) \\
+  \bottomrule
+  \end{tabular}}
+  \end{block}
+\end{minipage}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 4: METRIC 1 - ROC-AUC (STAIRCASE EXAMPLE ON 5 TRANSACTIONS)
+% ==============================================================================
+\begin{frame}{2b. Thước đo 1: ROC-AUC -- Ví dụ Bậc thang trên 5 Giao dịch}
+\begin{columns}[T,onlytextwidth]
+  \column{0.46\textwidth}
+  \begin{block}{Hạ ngưỡng từng bước (2 Fraud, 3 Sạch)}
+  \centering
+  \scriptsize
+  {\renewcommand{\arraystretch}{1.10}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lcccc@{}}
+  \toprule
+  \textbf{Ngưỡng gắn cờ} & \textbf{Nhãn} & \textbf{FPR} & \textbf{TPR} & \textbf{Hướng đi} \\
+  \midrule
+  Ban đầu ($t > 0.95$) & --- & $0/3 = 0$ & $0/2 = 0$ & Bắt đầu \\
+  Thêm A ($0.95$) & \textbf{Fraud} & $0/3 = 0$ & $1/2 = 0.5$ & Đi lên ($\uparrow$) \\
+  Thêm B ($0.80$) & Sạch & $1/3$ & $1/2 = 0.5$ & Sang phải ($\to$) \\
+  Thêm C ($0.70$) & \textbf{Fraud} & $1/3$ & $2/2 = 1.0$ & Đi lên ($\uparrow$) \\
+  Thêm D ($0.40$) & Sạch & $2/3$ & $2/2 = 1.0$ & Sang phải ($\to$) \\
+  Thêm E ($0.10$) & Sạch & $3/3 = 1$ & $2/2 = 1.0$ & Sang phải ($\to$) \\
+  \bottomrule
+  \end{tabular}}}
+  \end{block}
+  \vspace{0.3em}
+  \begin{exampleblock}{Tính diện tích ROC-AUC từ đường bậc thang}
+    \scriptsize
+    \begin{itemize}
+      \item Chia vùng tô màu theo các cột chữ nhật (lưới $3 \times 2 = 6$ ô):
+      \[
+        \text{ROC-AUC} = \left(\frac{1}{3} \times 0.5\right) + \left(\frac{2}{3} \times 1.0\right) = \frac{5}{6} \approx \mathbf{0.833}
+      \]
+      \item Phần tô màu chiếm đúng \textbf{$5/6$ ô lưới} trên đồ thị.
+    \end{itemize}
+  \end{exampleblock}
+
+  \column{0.49\textwidth}
+  \begin{block}{Đường cong ROC bậc thang (6 đỉnh ngưỡng)}
+  \centering
+  \begin{tikzpicture}[xscale=4.35, yscale=2.75]
+    % Grid & Frame
+    \foreach \gx in {0.3333, 0.6667, 1.0} \draw[dashed, gray!35] (\gx,0) -- (\gx,1.06);
+    \foreach \gy in {0.5, 1.0} \draw[dashed, gray!35] (0,\gy) -- (1.04,\gy);
+    % Shaded AUC = 5/6
+    \fill[uetteal!16] (0,0) -- (0,0.5) -- (0.3333,0.5) -- (0.3333,1.0) -- (1.0,1.0) -- (1.0,0) -- cycle;
+    \draw[black!75, line width=0.5pt] (0,0) rectangle (1.04, 1.06);
+    % Ticks
+    \foreach \tx/\tl in {0/$0$, 0.3333/$1/3$, 0.6667/$2/3$, 1.0/$1$} {
+      \draw (\tx,0) -- (\tx,-0.025);
+      \node[below, font=\tiny, inner sep=2pt] at (\tx,-0.025) {\tl};
+    }
+    \foreach \ty/\tl in {0/$0$, 0.5/$0.5$, 1.0/$1$} {
+      \draw (0,\ty) -- (-0.02,\ty);
+      \node[left, font=\tiny, inner sep=2pt] at (-0.02,\ty) {\tl};
+    }
+    \node[font=\scriptsize] at (0.52,-0.17) {FPR (Tỷ lệ báo nhầm khách sạch)};
+    \node[font=\scriptsize, rotate=90] at (-0.15,0.53) {TPR (Tỷ lệ bắt Fraud)};
+    % Curves & points
+    \draw[dotted, gray, thick] (0,0) -- (1.0,1.0);
+    \draw[uetnavy, very thick] (0,0) -- (0,0.5) -- (0.3333,0.5) -- (0.3333,1.0) -- (0.6667,1.0) -- (1.0,1.0);
+    \foreach \px/\py in {0/0, 0/0.5, 0.3333/0.5, 0.3333/1.0, 0.6667/1.0, 1.0/1.0} {
+      \node[circle, fill=uetnavy, inner sep=1.4pt] at (\px,\py) {};
+    }
+    \node[circle, fill=accentamber, inner sep=2.3pt] at (0,0.5) {};
+    \node[circle, fill=uetteal, inner sep=2.3pt] at (0.3333,1.0) {};
+    \node[anchor=south west, font=\tiny, align=left, text=accentamber!90!black] at (0.03,0.53) {\textbf{Ngưỡng A}\\$(0,\,0.5)$};
+    \node[anchor=north west, font=\tiny, align=left, text=uetteal!90!black] at (0.36,0.94) {\textbf{Ngưỡng C} $(1/3,\,1)$};
+    \node[anchor=center, font=\tiny, text=gray!80!black] at (0.68,0.48) {Ngẫu nhiên ($\text{AUC}=0.5$)};
+  \end{tikzpicture}\\
+  \vspace{0.15em}
+  {\scriptsize Diện tích phần tô màu $= 5/6$ ô lưới $= \mathbf{0.833}$ (đường chấm: ngẫu nhiên $0.500$).}
+  \end{block}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 5: METRIC 2 - WORKED EXAMPLE FOR AP
+% ==============================================================================
+\begin{frame}{2c. Thước đo 2: Average Precision (AP)}
+\begin{columns}[T,onlytextwidth]
+  \column{0.44\textwidth}
+  \begin{block}{Cùng ví dụ 5 giao dịch (tỷ lệ Fraud $40\%$)}
+  \centering
+  \scriptsize
+  {\renewcommand{\arraystretch}{1.15}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}clccc@{}}
+  \toprule
+  \textbf{Hạng} & \textbf{GD} & \textbf{$p$ dự đoán} & \textbf{Nhãn thật} & \textbf{Precision tích lũy} \\
+  \midrule
+  Top 1 & GD A & 0.95 & \textbf{1 (Fraud)} & $1/1 = \mathbf{100.0\%}$ \\
+  Top 2 & GD B & 0.80 & 0 (Sạch) & $1/2 = 50.0\%$ \\
+  Top 3 & GD C & 0.70 & \textbf{1 (Fraud)} & $2/3 = \mathbf{66.7\%}$ \\
+  Top 4 & GD D & 0.40 & 0 (Sạch) & $2/4 = 50.0\%$ \\
+  Top 5 & GD E & 0.10 & 0 (Sạch) & $2/5 = 40.0\%$ \\
+  \bottomrule
+  \end{tabular}}}
+  \vspace{0.3em}
+  \begin{itemize}
+    \item Sắp xếp toàn bộ giao dịch từ xác suất $p$ cao nhất xuống thấp nhất.
+  \end{itemize}
+  \end{block}
+
+  \column{0.51\textwidth}
+  \begin{exampleblock}{Cách tính AP (Soi độ sạch Top đầu)}
+    \scriptsize
+    \begin{itemize}
+      \item Chỉ lấy Precision tại \textbf{các hạng bắt trúng Fraud} (\texttt{A} ở Top 1 và \texttt{C} ở Top 3), rồi tính trung bình cộng theo $N_{\text{fraud}} = 2$:
+      \[
+        \text{AP} = \frac{100.0\% + 66.7\%}{2} = \mathbf{83.3\%}
+      \]
+      \item Nếu thêm ca Sạch chen lên trước \texttt{C} (đẩy \texttt{C} tụt xuống Top 4), Precision tại đó giảm từ $2/3$ xuống $2/4 = 50\%$ khiến \textbf{AP tụt ngay xuống $75.0\%$}.
+    \end{itemize}
+  \end{exampleblock}
+  \vspace{0.35em}
+  \begin{alertblock}{Vì sao cần AP song hành cùng ROC-AUC?}
+    \scriptsize
+    \begin{itemize}
+      \item Với $98.33\%$ giao dịch sạch, một lượng nhỏ ca Sạch bị chấm nhầm điểm cao ít làm thay đổi ROC-AUC nhưng lập tức \textbf{kéo tụt AP}.
+      \item Kết hợp \textbf{ROC-AUC} (xếp hạng tổng thể) $+$ \textbf{AP} (độ sạch vùng rủi ro cao nhất) là bộ đôi đánh giá chuẩn mực cho bài toán gian lận.
+    \end{itemize}
+  \end{alertblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 6: DATA SPLIT & ANTI-LEAKAGE
+% ==============================================================================
+\begin{frame}{3a. Thiết kế Chia tập, Chống Data Leakage và Hợp đồng Kiểm thử}
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=uetnavy, rounded corners=4pt, minimum height=0.80cm, align=center, font=\scriptsize\bfseries, fill=softbg},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, uetnavy}
+]
+  \node[box, minimum width=3.3cm] (all) {Toàn bộ \texttt{train.csv}\\699,960 dòng (1.670\% Fraud)};
+  \node[box, minimum width=4.8cm, right=1.0cm of all, yshift=0.78cm, fill=uetteal!12, draw=uetteal] (dev) {Tập \texttt{dev} (85\% = 594,966 dòng)\\5-Fold Stratified CV (\texttt{data\_split.csv})\\Sắp theo \texttt{id} $\to$ khớp \texttt{oof\_*.npy}};
+  \node[box, minimum width=4.8cm, right=1.0cm of all, yshift=-0.78cm, fill=accentamber!12, draw=accentamber] (hold) {Tập \texttt{holdout} (15\% = 104,994 dòng)\\Niêm phong suốt quá trình thử nghiệm\\Mở \textbf{1 lần duy nhất} chốt cuối};
+  \draw[arr] (all.east) -- (dev.west);
+  \draw[arr] (all.east) -- (hold.west);
+\end{tikzpicture}
+
+\vspace{0.55em}
+\begin{columns}[T,onlytextwidth]
+  \column{0.47\textwidth}
+  \begin{block}{Kỷ luật Chống Rò rỉ Dữ liệu (Zero-Leakage)}
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{Vì sao Stratified 5-Fold?}: Không có cột ngày giờ hay \texttt{customer\_id} $\implies$ chia 5 phần giữ đều tỷ lệ $1.67\%$ gian lận ở mọi fold.
+    \end{itemize}
+  \end{block}
+  \column{0.47\textwidth}
+  \begin{alertblock}{Hợp đồng chấp nhận (Acceptance Gates)}
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{FE / Tuning}: phải tăng $\Delta\text{ROC-AUC} \ge \mathbf{+0.0005}$.
+      \item \textbf{Ensemble}: phải vượt mô hình đơn tốt nhất tối thiểu $\mathbf{+0.0010}$.
+      \item \textbf{Holdout Audit}: yêu cầu $|\text{Holdout AUC} - \text{OOF AUC}| \le 0.02$.
+    \end{itemize}
+  \end{alertblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 7: 5-FOLD OOF MECHANISM & POOLED OOF VS MEAN FOLD AUC
+% ==============================================================================
+\begin{frame}{3b. Cơ chế 5-Fold Out-of-Fold (OOF): Pooled OOF vs Mean Fold}
+\begin{columns}[T,onlytextwidth]
+  \column{0.53\textwidth}
+  \begin{block}{Ghép 5 vòng CV thành mảng OOF (\texttt{594,966} dòng)}
+  \centering
+  \begin{tikzpicture}
+    \foreach \c in {0,1,2,3,4} {
+      \node[font=\tiny\bfseries, color=uetnavy] at (\c*1.12+0.53, 0.35) {Fold \c};
+    }
+    \foreach \r in {0,1,2,3,4} {
+      \node[font=\tiny\bfseries, anchor=east, color=uetnavy] at (-0.08, -\r*0.56-0.21) {Vòng \r};
+      \foreach \c in {0,1,2,3,4} {
+        \ifnum\r=\c
+          \node[draw=accentamber, fill=accentamber!28, rounded corners=2pt, minimum width=1.04cm, minimum height=0.42cm, font=\tiny\bfseries] at (\c*1.12+0.53, -\r*0.56-0.21) {VAL};
+        \else
+          \node[draw=uetnavy!60, fill=white, rounded corners=2pt, minimum width=1.04cm, minimum height=0.42cm, font=\tiny] at (\c*1.12+0.53, -\r*0.56-0.21) {Train};
+        \fi
+      }
+    }
+    \draw[-{Stealth[length=2mm]}, thick, uetteal] (2.77, -2.72) -- (2.77, -3.02);
+    \node[font=\tiny\bfseries, anchor=east, text=uetteal] at (-0.08, -3.28) {OOF};
+    \foreach \c in {0,1,2,3,4} {
+      \node[draw=uetteal, fill=uetteal!22, rounded corners=2pt, minimum width=1.04cm, minimum height=0.44cm, font=\tiny\bfseries, text=uetnavy] at (\c*1.12+0.53, -3.28) {OOF V\c};
+    }
+  \end{tikzpicture}\\
+  \vspace{0.2em}
+  {\scriptsize Mảng \texttt{oof\_*.npy} (594,966 dòng) = ghép đủ 5 miếng \textbf{VAL} sạch (chưa từng nhìn nhãn khi dự đoán).}
+  \end{block}
+
+  \column{0.43\textwidth}
+  \begin{exampleblock}{Mean Fold AUC vs Pooled OOF AUC}
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{Mean Fold AUC}: Chấm riêng từng miếng \texttt{VAL} ra 5 điểm rồi chia trung bình (kèm \texttt{Fold Std} đo độ ổn định).
+      \item \textbf{Pooled OOF AUC (Chính)}: Ghép 5 miếng \texttt{VAL} thành \textbf{1 cột \texttt{oof} duy nhất} (\texttt{594,966} dòng), chấm \texttt{roc\_auc\_score(y\_dev, oof)} một lần trên toàn tập.
+    \end{itemize}
+  \end{exampleblock}
+  \vspace{0.35em}
+  \begin{alertblock}{Vì sao dùng Pooled OOF?}
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{Bắt buộc cho Ensemble}: Phải có mảng dự đoán từng dòng khớp \texttt{id} để trộn mô hình và tối ưu trọng số.
+      \item \textbf{Kiểm tra độ đồng đều xác suất 5 fold}: Đối chiếu \texttt{Pooled OOF} với \texttt{Mean Fold} để phát hiện lệch thang xác suất giữa các fold; trong toàn bộ thực nghiệm sau này hai số luôn gần như trùng khít (lệch $< 0.0001$) $\implies$ phép chia Stratified 5-Fold ổn định và hợp lý.
+    \end{itemize}
+  \end{alertblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 7: EDA (1/8) - FEATURE SCHEMA OVERVIEW
+% ==============================================================================
+\begin{frame}{4a. Khám phá Dữ liệu (1/8): Phân loại 24 Đặc trưng đầu vào}
+\begin{block}{Bảng tổng hợp 24 đặc trưng gốc của tập dữ liệu Kaggle S6E11}
+\centering
+\footnotesize
+{\renewcommand{\arraystretch}{1.28}
+\begin{tabular}{@{}lc>{\raggedright\arraybackslash}p{0.68\textwidth}@{}}
+\toprule
+\textbf{Nhóm biến} & \textbf{SL} & \textbf{Danh sách đặc trưng đầu vào} \\
+\midrule
+Liên tục & 6 & \texttt{amount\_usd}, \texttt{hours\_since\_last\_txn}, \texttt{distance\_from\_home\_km}, \texttt{account\_balance\_usd}, \texttt{velocity\_score}, \texttt{merchant\_risk\_score} \\
+Đếm / Rời rạc & 5 & \texttt{txn\_count\_last\_24h}, \texttt{card\_age\_months}, \texttt{customer\_age}, \texttt{cvv\_retry\_count}, \texttt{prior\_disputes} \\
+Chu kỳ & 2 & \texttt{time\_of\_day\_hour}~(24~mức), \texttt{day\_of\_week}~(7~mức) \\
+Phân loại & 5 & \texttt{merchant\_category}~(12), \texttt{card\_type}~(5), \texttt{auth\_method}~(5), \texttt{channel}~(5), \texttt{device\_type}~(8) \\
+Cờ nhị phân & 6 & \texttt{is\_foreign\_transaction}, \texttt{is\_new\_merchant}, \texttt{used\_vpn}, \texttt{ip\_country\_mismatch}, \texttt{billing\_shipping\_mismatch}, \texttt{is\_ai\_generated\_scam\_attempt} \\
+\bottomrule
+\end{tabular}}
+\end{block}
+
+\vspace{0.35em}
+\begin{exampleblock}{Kiểm định độ sạch dữ liệu ban đầu}
+  \footnotesize
+  \textbf{0} giá trị thiếu (\texttt{NaN}), \textbf{0} dòng trùng lặp; phân phối \texttt{train $\approx$ test} (\emph{Adversarial AUC} $= 0.50$); cột \texttt{id} hoàn toàn không mang tín hiệu ($p = 0.564$).
+\end{exampleblock}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 8: EDA (2/8) - CONTINUOUS VARIABLES
+% ==============================================================================
+\begin{frame}{4b. Khám phá Dữ liệu (2/8): Biến Liên tục (Phi tuyến \& Hình chuông)}
+\centering
+\includegraphics[width=0.90\textwidth,height=4.35cm,keepaspectratio]{figures/eda_continuous.png}\\
+\vspace{0.2em}
+\begin{block}{Nhận xét EDA trên cả 6 biến liên tục}
+  \scriptsize
+  \begin{itemize}
+    \item \textbf{Nhóm mạnh, cong lồi}: \texttt{merchant\_risk\_score} (0.749) và \texttt{velocity\_score} (0.711) đi ngang ở đầu rồi vọt dựng lên $6\%$--$7\%$ ở 4 giỏ cuối; riêng giỏ 0 của \texttt{velocity\_score} tụt sát đáy $0\%$.
+    \item \textbf{Phi đơn điệu \& giảm dốc}: \texttt{amount\_usd} (0.545) hình chuông đạt đỉnh $3.45\%$ ở giỏ 18 ($p_{90}$--$p_{95}$) rồi tụt về $2.4\%$; \texttt{hours\_since\_last\_txn} (0.432) rủi ro vọt $3.6\%$ khi giao dịch quá sát nhau (giỏ 0) rồi đi ngang.
+    \item \textbf{Vùng phẳng ở mức 20 giỏ}: \texttt{account\_balance\_usd} (0.506), \texttt{distance\_from\_home\_km} (0.504) và phần đuôi từ giỏ 5 trở đi của \texttt{hours\_since\_last\_txn} đều đi ngang $\implies$ cần kiểm tra độ phân giải mịn hơn (Slide \texttt{4c}) xem có ẩn đỉnh cục bộ hay không.
+  \end{itemize}
+\end{block}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 9: EDA (3/8) - FINE BINNING CHECK (20 vs 500 vs 2,000 BINS)
+% ==============================================================================
+\begin{frame}{4c. Khám phá Dữ liệu (3/8): Soi Độ phân giải Mịn (20 vs 500 vs 2,000 giỏ)}
+\begin{columns}[T,onlytextwidth]
+  \column{0.55\textwidth}
+  \begin{block}{OOF AUC theo số giỏ chia (\texttt{q20} $\to$ \texttt{q2000})}
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+    % Grid & Frame (x: 0..6.2, y: 0..3.22, y = (val-0.50)*30)
+    \foreach \gx in {1.15, 3.10, 5.05} \draw[dashed, gray!30] (\gx,0) -- (\gx,3.22);
+    \foreach \gy in {1.50, 3.00} \draw[dashed, gray!30] (0,\gy) -- (6.20,\gy);
+    \draw[black!75, line width=0.5pt] (0,0) rectangle (6.20, 3.22);
+    % Y ticks
+    \foreach \gy/\gl in {0/0.50, 1.50/0.55, 3.00/0.60} {
+      \draw (0,\gy) -- (-0.08,\gy);
+      \node[left, font=\scriptsize, inner sep=2pt] at (-0.08,\gy) {\gl};
+    }
+    \node[font=\scriptsize, rotate=90] at (-0.82,1.61) {OOF ROC-AUC (5-Fold TE)};
+    % X labels
+    \node[below, font=\scriptsize, inner sep=3pt] at (1.15,0) {\texttt{hours\_since}};
+    \node[below, font=\scriptsize, inner sep=3pt] at (3.10,0) {\texttt{balance\_usd}};
+    \node[below, font=\scriptsize, inner sep=3pt] at (5.05,0) {\texttt{distance\_km}};
+    % Bars
+    \fill[gray!55, draw=uetnavy] (0.430,0) rectangle (0.830,1.905); \node[above, font=\tiny, inner sep=1.5pt] at (0.630,1.905) {0.564};
+    \fill[uetteal, draw=uetnavy] (0.950,0) rectangle (1.350,2.127); \node[above, font=\tiny, inner sep=1.5pt] at (1.150,2.127) {0.571};
+    \fill[accentamber!85, draw=uetnavy] (1.470,0) rectangle (1.870,1.599); \node[above, font=\tiny, inner sep=1.5pt] at (1.670,1.599) {0.553};
+    \fill[gray!55, draw=uetnavy] (2.380,0) rectangle (2.780,0.426); \node[above, font=\tiny, inner sep=1.5pt] at (2.580,0.426) {0.514};
+    \fill[uetteal, draw=uetnavy] (2.900,0) rectangle (3.300,1.131); \node[above, font=\tiny, inner sep=1.5pt] at (3.100,1.131) {0.538};
+    \fill[accentamber!85, draw=uetnavy] (3.420,0) rectangle (3.820,1.044); \node[above, font=\tiny, inner sep=1.5pt] at (3.620,1.044) {0.535};
+    \fill[gray!55, draw=uetnavy] (4.330,0) rectangle (4.730,0.069); \node[above, font=\tiny, inner sep=1.5pt] at (4.530,0.069) {0.502};
+    \fill[uetteal, draw=uetnavy] (4.850,0) rectangle (5.250,0.303); \node[above, font=\tiny, inner sep=1.5pt] at (5.050,0.303) {0.510};
+    \fill[accentamber!85, draw=uetnavy] (5.370,0) rectangle (5.770,0.189); \node[above, font=\tiny, inner sep=1.5pt] at (5.570,0.189) {0.506};
+    % Legend top-right
+    \fill[white, draw=gray!55, line width=0.4pt] (3.75,2.08) rectangle (6.08,3.10);
+    \fill[gray!55, draw=uetnavy] (3.88,2.80) rectangle (4.14,2.97);
+    \node[right, font=\tiny] at (4.18,2.885) {20 giỏ (\texttt{q20})};
+    \fill[uetteal, draw=uetnavy] (3.88,2.50) rectangle (4.14,2.67);
+    \node[right, font=\tiny] at (4.18,2.585) {500 giỏ (\texttt{q500})};
+    \fill[accentamber!85, draw=uetnavy] (3.88,2.20) rectangle (4.14,2.37);
+    \node[right, font=\tiny] at (4.18,2.285) {2,000 giỏ (\texttt{q2000})};
+  \end{tikzpicture}
+  \end{block}
+
+  \column{0.41\textwidth}
+  \begin{exampleblock}{Phân tích kết quả chia giỏ mịn}
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{Đạt đỉnh ở 500 giỏ}: \texttt{hours\_since\_last\_txn} ($0.5635 \to \mathbf{0.5709}$) và \texttt{account\_balance\_usd} ($0.5142 \to \mathbf{0.5377}$, tăng $+0.0235$) đều bật tín hiệu rõ khi chia mịn.
+      \item \textbf{Vì sao không lên 2,000 giỏ?}: Cả 3 biến đều \textbf{tụt giảm} ở 2,000 giỏ (\texttt{hours}: $0.5533$, \texttt{balance}: $0.5348$) do mỗi giỏ quá ít mẫu, gây nhiễu trên OOF $\implies$ chốt \textbf{500 giỏ (\texttt{q500})}.
+      \item \textbf{Chứng minh \texttt{distance\_from\_home\_km} yếu}: Dù chia mịn lên 500 hay 2,000 giỏ vẫn nằm bẹp sát đáy ($0.5023 \to 0.5101 \to 0.5063$) $\implies$ không tạo TE riêng.
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 10: EDA (4/8) - CONTINUOUS SKEW & CLEAN ZERO VELOCITY
+% ==============================================================================
+\begin{frame}{4d. Khám phá Dữ liệu (4/8): Biến Liên tục -- Lệch Đuôi Phải \& Cờ 0 Sạch}
+\begin{columns}[T,onlytextwidth]
+  \column{0.48\textwidth}
+  \begin{alertblock}{Lệch đuôi phải nặng (so sánh $p_{99}$ vs $\max$)}
+  \centering
+  \scriptsize
+  {\renewcommand{\arraystretch}{1.15}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lccc@{}}
+  \toprule
+  \textbf{Biến} & \textbf{Phân vị $p_{99}$} & \textbf{Giá trị $\max$} & \textbf{Tỷ lệ $\max/p_{99}$} \\
+  \midrule
+  \texttt{amount\_usd} & 937 USD & 6,873 USD & $7.3\times$ \\
+  \texttt{account\_balance\_usd} & 9,083 USD & 99,701 USD & $11.0\times$ \\
+  \bottomrule
+  \end{tabular}}}
+  \vspace{0.3em}
+  \begin{itemize}
+    \item $99\%$ giao dịch tập trung ở mức nhỏ (trung vị \texttt{amount\_usd} chỉ $27.25$ USD), nhưng ngoại lai cực đại lớn gấp $7$--$11$ lần $p_{99}$.
+    \item Nếu đưa thẳng vào phép chuẩn hóa tuyến tính (\texttt{StandardScaler}), ngoại lai kéo giãn trục số khiến $99\%$ ca bình thường bị nén sát $0$.
+  \end{itemize}
+  \end{alertblock}
+
+  \column{0.47\textwidth}
+  \begin{exampleblock}{Cụm giá trị \texttt{velocity\_score == 0} siêu sạch}
+  \centering
+  \scriptsize
+  {\renewcommand{\arraystretch}{1.15}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lrc@{}}
+  \toprule
+  \textbf{Nhóm giao dịch} & \textbf{Số dòng (Tỷ trọng)} & \textbf{Tỷ lệ Fraud} \\
+  \midrule
+  \texttt{velocity\_score == 0} & 48,499 ($6.9\%$) & \textbf{0.039\%} \\
+  \texttt{velocity\_score} $> 0$ & 651,461 ($93.1\%$) & \textbf{1.791\%} \\
+  \bottomrule
+  \end{tabular}}}
+  \vspace{0.3em}
+  \begin{itemize}
+    \item Cụm \texttt{velocity == 0} an toàn hơn nhóm $> 0$ tới \textbf{46 lần} (gần $10{,}000$ giao dịch mới dính $\sim 4$ vụ gian lận).
+    \item Mức \texttt{0} mang ý nghĩa an toàn đặc biệt so với phần còn lại ($> 0$), nên cần tách riêng thành một dấu hiệu nhận diện thay vì gom chung với các giá trị lớn hơn.
+  \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 11: EDA (5/8) - DISCRETE & CYCLICAL VARIABLES
+% ==============================================================================
+\begin{frame}{4e. Khám phá Dữ liệu (5/8): Biến Rời rạc \& Chu kỳ (Nhảy bậc \& Nhiễu)}
+\centering
+\includegraphics[width=0.84\textwidth,height=4.35cm,keepaspectratio]{figures/eda_discrete.png}\\
+\vspace{0.2em}
+\begin{block}{Nhận xét EDA trên 5 biến rời rạc \& 2 biến chu kỳ}
+  \scriptsize
+  \begin{itemize}
+    \item \textbf{Nhảy bậc \& điểm 0 sạch}: \texttt{cvv\_retry\_count} (0.708) nhảy bậc gắt ($1\% \to 9\% \to 42\% \to 36\%$); \texttt{txn\_count\_last\_24h} (0.620) rất sạch ở mức $=0$ ($0.233\%$) và tăng mạnh ở đuôi cao (thưa mẫu từ $\ge 9$).
+    \item \textbf{Đỉnh gai cục bộ}: \texttt{customer\_age} (0.625) nổi lên nhiều gai nhọn đột biến ở vài tuổi đơn lẻ (70, 77...) $\implies$ cần soi sâu kèm cỡ mẫu ở Slide \texttt{4f}.
+    \item \textbf{Nhóm phẳng / tín hiệu yếu}: hai biến chu kỳ \texttt{time\_of\_day\_hour} (0.500) và \texttt{day\_of\_week} (0.508) phẳng nhiễu quanh $1.67\%$; \texttt{card\_age\_months} (0.502) đi ngang và \texttt{prior\_disputes} (0.532) tăng nhẹ đều (mức 4 quá ít mẫu).
+  \end{itemize}
+\end{block}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 12: EDA (6/8) - AGE SPIKES
+% ==============================================================================
+\begin{frame}{4f. Khám phá Dữ liệu (6/8): Soi sâu Đỉnh gai theo Độ tuổi}
+\centering
+\includegraphics[width=0.90\textwidth,height=4.4cm,keepaspectratio]{figures/eda_age_spikes.png}\\
+\vspace{0.25em}
+\begin{block}{Nhận xét về đỉnh gai độ tuổi (\texttt{customer\_age})}
+  \scriptsize
+  \begin{itemize}
+    \item \textbf{Quy luật thật, không phải nhiễu mẫu nhỏ}: Các đỉnh nhọn tại tuổi 70 ($6.65\%$), 77 ($4.86\%$), 73 ($3.54\%$), 36 ($3.09\%$) đều có hàng nghìn giao dịch (cột xám cao từ $2{,}000$--$9{,}000$ dòng).
+    \item \textbf{Ưu thế mã hóa từng tuổi}: Thay vì gom 3--4 tuổi vào 1 giỏ (\texttt{bin-20} chỉ đạt $0.6269$ OOF-AUC vì hòa loãng đỉnh tuổi 70), mã hóa \texttt{age\_te} (gán tỷ lệ Fraud In-fold riêng từng độ tuổi) bật lên \textbf{0.6452} OOF-AUC.
+  \end{itemize}
+\end{block}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 13: EDA (7/8) - 5 RARE FLAGS ANALYSIS
+% ==============================================================================
+\begin{frame}{4g. Khám phá Dữ liệu (7/8): Phân tích Nhóm 5 Cờ Hiếm}
+\begin{columns}[T,onlytextwidth]
+  \column{0.48\textwidth}
+  \begin{block}{Tỷ lệ Fraud theo số lượng Cờ Hiếm bật}
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+    % Grid & Frame (x: 0..5.2, y: 0..3.35, y = val*0.044)
+    \foreach \gx in {0.80, 2.00, 3.20, 4.40} \draw[dashed, gray!30] (\gx,0) -- (\gx,3.35);
+    \foreach \gy in {0.88, 1.76, 2.64} \draw[dashed, gray!30] (0,\gy) -- (5.20,\gy);
+    \draw[black!75, line width=0.5pt] (0,0) rectangle (5.20, 3.35);
+    \foreach \gy/\gl in {0/0, 0.88/20, 1.76/40, 2.64/60} {
+      \draw (0,\gy) -- (-0.08,\gy);
+      \node[left, font=\scriptsize, inner sep=2pt] at (-0.08,\gy) {\gl};
+    }
+    \node[font=\scriptsize, rotate=90] at (-0.68,1.67) {Tỷ lệ Fraud trong nhóm (\%)};
+    \node[below, font=\scriptsize, inner sep=3pt] at (0.80,0) {0 cờ};
+    \node[below, font=\scriptsize, inner sep=3pt] at (2.00,0) {1 cờ};
+    \node[below, font=\scriptsize, inner sep=3pt] at (3.20,0) {2 cờ};
+    \node[below, font=\scriptsize, inner sep=3pt] at (4.40,0) {3+ cờ};
+    \fill[accentamber!80, draw=uetnavy] (0.440,0) rectangle (1.160,0.047); \node[above, font=\scriptsize, inner sep=1.5pt] at (0.800,0.047) {1.07\%};
+    \fill[accentamber!80, draw=uetnavy] (1.640,0) rectangle (2.360,0.302); \node[above, font=\scriptsize, inner sep=1.5pt] at (2.000,0.302) {6.86\%};
+    \fill[accentamber!80, draw=uetnavy] (2.840,0) rectangle (3.560,1.159); \node[above, font=\scriptsize, inner sep=1.5pt] at (3.200,1.159) {26.35\%};
+    \fill[accentamber!80, draw=uetnavy] (4.040,0) rectangle (4.760,2.863); \node[above, font=\scriptsize, inner sep=1.5pt] at (4.400,2.863) {65.06\%};
+  \end{tikzpicture}
+  \end{block}
+
+  \column{0.47\textwidth}
+  \begin{exampleblock}{Nhận xét}
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{5 cờ hiếm rủi ro cao}: \texttt{is\_foreign}, \texttt{used\_vpn}, \texttt{ip\_mismatch}, \texttt{billing\_shipping\_mismatch}, \texttt{is\_ai\_scam} (tách riêng \texttt{is\_new\_merchant} vì xảy ra thường xuyên).
+      \item \textbf{Rủi ro tăng đột biến theo số cờ bật}: Đại đa số giao dịch bật 0 cờ chỉ có $1.07\%$ gian lận; nhưng ở nhóm bật đồng thời từ 3 cờ trở lên, tỷ lệ vọt lên \textbf{65.06\%} (trung bình cứ 100 giao dịch nhóm này có $\sim 65$ ca gian lận thật).
+      \item \textbf{Gợi ý gộp tín hiệu}: Tổng số cờ hiếm đang bật cùng lúc là chỉ báo rủi ro rất mạnh, giúp tóm gọn mức độ đáng ngờ của giao dịch thay vì chỉ nhìn từng cờ rời rạc.
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 14: EDA (8/8) - ADDITIVE CEILING & MODEL DIRECTION
+% ==============================================================================
+\begin{frame}{4h. Khám phá Dữ liệu (8/8): Tổng kết Cấu trúc -- Trần Cộng tính}
+\begin{columns}[T,onlytextwidth]
+  \column{0.50\textwidth}
+  \begin{block}{Thăm dò độ sâu tương tác bằng cây quyết định (EDA)}
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+    % Grid & Frame (x: 0..5.3, y: 0..3.25, y = (val-0.933)*230)
+    \foreach \gx in {0.85, 2.05, 3.25, 4.45} \draw[dashed, gray!30] (\gx,0) -- (\gx,3.25);
+    \foreach \gy in {0.46, 1.61, 2.76} \draw[dashed, gray!30] (0,\gy) -- (5.30,\gy);
+    \draw[black!75, line width=0.5pt] (0,0) rectangle (5.30, 3.25);
+    \foreach \gy/\gl in {0.46/0.935, 1.61/0.940, 2.76/0.945} {
+      \draw (0,\gy) -- (-0.08,\gy);
+      \node[left, font=\scriptsize, inner sep=2pt] at (-0.08,\gy) {\gl};
+    }
+    \node[font=\scriptsize, rotate=90] at (-0.88,1.62) {ROC-AUC (Validation EDA)};
+    \node[below, font=\scriptsize, inner sep=3pt] at (0.85,0) {\texttt{depth=1}};
+    \node[below, font=\scriptsize, inner sep=3pt] at (2.05,0) {\texttt{depth=2}};
+    \node[below, font=\scriptsize, inner sep=3pt] at (3.25,0) {\texttt{depth=3}};
+    \node[below, font=\scriptsize, inner sep=3pt] at (4.45,0) {\texttt{depth=None}};
+    \fill[uetteal, draw=uetnavy] (0.510,0) rectangle (1.190,2.346); \node[above, font=\scriptsize, inner sep=1.5pt] at (0.850,2.346) {0.9432};
+    \fill[uetteal, draw=uetnavy] (1.710,0) rectangle (2.390,2.737); \node[above, font=\scriptsize, inner sep=1.5pt] at (2.050,2.737) {0.9449};
+    \fill[uetteal, draw=uetnavy] (2.910,0) rectangle (3.590,2.691); \node[above, font=\scriptsize, inner sep=1.5pt] at (3.250,2.691) {0.9447};
+    \fill[uetteal, draw=uetnavy] (4.110,0) rectangle (4.790,0.805); \node[above, font=\scriptsize, inner sep=1.5pt] at (4.450,0.805) {0.9365};
+  \end{tikzpicture}
+  \end{block}
+
+  \column{0.45\textwidth}
+  \begin{exampleblock}{Ý nghĩa \& Định hướng chọn Mô hình}
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{Cộng tính thuần (\texttt{depth=1}) đã rất mạnh}: Mỗi cây chỉ cắt đúng 1 biến (không ghép cặp biến) mà đã đạt ngay \textbf{0.9432} ROC-AUC.
+      \item \textbf{Tương tác bậc cao rất ít và dễ overfit}: Mở lên bậc 2 chỉ nhích thêm $+0.0017$ ($0.9449$); còn khi để cây mọc sâu tự do (\texttt{depth=None}), điểm sụt mạnh \textbf{$-0.0084$} ($0.9365$).
+      \item \textbf{Cầu nối sang phần Mô hình}: Vì dữ liệu mang bản chất cộng tính là chính, bước tiếp theo ta bắt đầu xây dựng mô hình từ họ tuyến tính kinh điển: \textbf{Logistic Regression}.
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 15: LOGISTIC REGRESSION (1/5) - THEORY & BASELINE G0
+% ==============================================================================
+\begin{frame}{5a. Logistic Regression (1/6): Lý thuyết nền \& Baseline G0}
+\begin{columns}[T,onlytextwidth]
+  \column{0.48\textwidth}
+  \begin{block}{Bản chất Toán học của Logistic Regression}
+    \scriptsize
+    \begin{itemize}
+      \item Mô hình hóa trực tiếp log-odds tuyến tính và ánh xạ qua hàm Sigmoid về xác suất $p \in (0, 1)$:
+      \[
+        z = \log\frac{p}{1-p} = \beta_0 + \sum_{j=1}^{d} w_j x_j, \qquad p = \frac{1}{1+e^{-z}}
+      \]
+      \item Tối ưu hàm mất mát \textbf{Cross-Entropy (Log-Loss)} kèm phạt $L_2$ (Ridge: $\frac{1}{2C}\|w\|_2^2$, $C=1.0$, bộ giải \texttt{lbfgs}) để giữ trọng số ổn định.
+    \end{itemize}
+  \end{block}
+
+  \column{0.47\textwidth}
+  \begin{exampleblock}{Cấu hình \& Kết quả Baseline G0 (24 biến gốc)}
+    \scriptsize
+    Tiền xử lý G0 (fit trong từng fold): \texttt{StandardScaler} cho biến số, \texttt{OneHotEncoder} cho biến phân loại/chu kỳ.\\[0.25em]
+    {\renewcommand{\arraystretch}{1.12}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{@{}lc@{}}
+    \toprule
+    \textbf{Chỉ số Baseline G0} & \textbf{Kết quả} \\
+    \midrule
+    Pooled OOF ROC-AUC (5-Fold) & \textbf{0.94210} \\
+    Pooled Average Precision (AP) & 0.48738 \\
+    Thời gian 5-Fold / Mean Prob & 39.4s / 1.666\% \\
+    Kaggle Public / Private LB & 0.94261 / 0.93741 \\
+    \bottomrule
+    \end{tabular}}}
+  \end{exampleblock}
+  \vspace{0.25em}
+  \begin{alertblock}{3 nút thắt của G0 cần cải tiến từng bước}
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{Ngoại lai lệch đuôi phải} kéo méo \texttt{StandardScaler}.
+      \item \textbf{Đường thẳng} không ôm được bước nhảy \texttt{cvv\_retry} \& hình chuông \texttt{amount\_usd}.
+      \item Chưa bắt được \textbf{đỉnh gai từng tuổi} \& cấu trúc mịn \texttt{q500}.
+    \end{itemize}
+  \end{alertblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 16: LOGISTIC REGRESSION (2/5) - STEP 1 (E005: LOG1P)
+% ==============================================================================
+\begin{frame}{5b. Logistic Regression (2/6): Step 1 (E005) -- Nén Lệch Đuôi Phải}
+\begin{columns}[T,onlytextwidth]
+  \column{0.47\textwidth}
+  \begin{block}{Minh chứng EDA: Ngoại lai trước \& sau nén $\log(1+x)$}
+  \centering
+  \scriptsize
+  {\renewcommand{\arraystretch}{1.12}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lccc@{}}
+  \toprule
+  \textbf{Biến} & \textbf{$p_{99}$} & \textbf{$\max$ thô} & \textbf{$\log(1+\max)$} \\
+  \midrule
+  \texttt{amount\_usd} & 937 & 6,873 ($7.3\times$) & 8.84 ($1.3\times$) \\
+  \texttt{account\_balance\_usd} & 9,083 & 99,701 ($11.0\times$) & 11.51 ($1.3\times$) \\
+  \bottomrule
+  \end{tabular}}}
+  \vspace{0.25em}
+  \begin{tikzpicture}[x=1cm, y=1cm]
+    % Legend outside above
+    \fill[accentamber!80, draw=uetnavy] (0.55,1.98) rectangle (0.82,2.14);
+    \node[right, font=\tiny] at (0.86,2.06) {Trước ($\max$ thô)};
+    \fill[uetteal, draw=uetnavy] (2.70,1.98) rectangle (2.97,2.14);
+    \node[right, font=\tiny] at (3.01,2.06) {Sau $\log(1+x)$};
+    % Grid & Frame (x: 0..4.8, y: 0..1.85, y = val*0.14)
+    \foreach \gx in {1.35, 3.45} \draw[dashed, gray!30] (\gx,0) -- (\gx,1.85);
+    \foreach \gy in {0.70, 1.40} \draw[dashed, gray!30] (0,\gy) -- (4.80,\gy);
+    \draw[black!75, line width=0.5pt] (0,0) rectangle (4.80, 1.85);
+    \foreach \gy/\gl in {0/0, 0.70/5, 1.40/10} {
+      \draw (0,\gy) -- (-0.07,\gy);
+      \node[left, font=\scriptsize, inner sep=2pt] at (-0.07,\gy) {\gl};
+    }
+    \node[font=\scriptsize, rotate=90] at (-0.62,0.92) {Tỷ lệ $\max / p_{99}$};
+    \node[below, font=\scriptsize, inner sep=3pt] at (1.35,0) {\texttt{amount\_usd}};
+    \node[below, font=\scriptsize, inner sep=3pt] at (3.45,0) {\texttt{balance\_usd}};
+    \fill[accentamber!80, draw=uetnavy] (0.650,0) rectangle (1.250,1.022); \node[above, font=\tiny, inner sep=1.5pt] at (0.950,1.022) {7.3$\times$};
+    \fill[uetteal, draw=uetnavy] (1.450,0) rectangle (2.050,0.182); \node[above, font=\tiny, inner sep=1.5pt] at (1.750,0.182) {1.3$\times$};
+    \fill[accentamber!80, draw=uetnavy] (2.750,0) rectangle (3.350,1.540); \node[above, font=\tiny, inner sep=1.5pt] at (3.050,1.540) {11.0$\times$};
+    \fill[uetteal, draw=uetnavy] (3.550,0) rectangle (4.150,0.182); \node[above, font=\tiny, inner sep=1.5pt] at (3.850,0.182) {1.3$\times$};
+  \end{tikzpicture}
+  \end{block}
+
+  \column{0.48\textwidth}
+  \begin{exampleblock}{Thay đổi \& Kết quả Step 1 (E005)}
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{Thay đổi}: Áp $\log(1+x)$ cho 4 biến lệch đuôi phải (\texttt{amount}, \texttt{balance}, \texttt{hours}, \texttt{distance}) $+$ thêm tỷ số \texttt{amount\_to\_balance}.
+    \end{itemize}
+    \vspace{0.2em}
+    \centering
+    {\renewcommand{\arraystretch}{1.12}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Phiên bản} & \textbf{AUC} & \textbf{$\Delta$ vs G0} & \textbf{AP} & \textbf{$\Delta$ AP} \\
+    \midrule
+    Baseline G0 & 0.94210 & --- & 0.48738 & --- \\
+    \textbf{Step 1 (E005)} & \textbf{0.94247} & $+0.00037$ & \textbf{0.48949} & \textbf{$+0.00211$} \\
+    \bottomrule
+    \end{tabular}}}
+    \vspace{0.3em}
+    \begin{itemize}
+      \item \textbf{Phân tích}: Trước đây vài giao dịch tiền lớn sạch ($99{,}701$ USD) bị đẩy lên xác suất rất cao gây báo nhầm ở đầu danh sách. Sau nén $\log(1+x)$, \textbf{AP bật mạnh $+0.00211$} (gấp $\sim 6\times$ mức tăng AUC).
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 17: LOGISTIC REGRESSION (3/5) - STEP 2 (E006: OHE CVV & FLAGS)
+% ==============================================================================
+\begin{frame}{5c. Logistic Regression (3/6): Step 2 (E006) -- One-Hot CVV \& 4 Cờ Ngưỡng}
+\begin{columns}[T,onlytextwidth]
+  \column{0.47\textwidth}
+  \begin{block}{Minh chứng EDA: Nhảy bậc gắt của \texttt{cvv\_retry\_count}}
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+    % Legend outside above
+    \draw[uetnavy, very thick] (0.15,2.78) -- (0.55,2.78);
+    \node[circle, fill=uetnavy, inner sep=1.4pt] at (0.35,2.78) {};
+    \node[right, font=\tiny] at (0.60,2.78) {Thực tế EDA};
+    \draw[accentamber, thick, dashed] (2.05,2.78) -- (2.45,2.78);
+    \node[right, font=\tiny] at (2.50,2.78) {Đường thẳng G0 (ép tuyến tính)};
+    % Grid & Frame (x: 0..4.90, y: 0..2.60)
+    \foreach \gx in {0.35, 1.75, 3.15, 4.55} \draw[dashed, gray!30] (\gx,0) -- (\gx,2.60);
+    \foreach \gy in {0.52, 1.04, 1.56, 2.08} \draw[dashed, gray!30] (0,\gy) -- (4.90,\gy);
+    \draw[black!75, line width=0.5pt] (0,0) rectangle (4.90, 2.60);
+    \foreach \gx/\gl in {0.35/0, 1.75/1, 3.15/2, 4.55/3} {
+      \draw (\gx,0) -- (\gx,-0.07);
+      \node[below, font=\scriptsize, inner sep=2pt] at (\gx,-0.07) {\gl};
+    }
+    \foreach \gy/\gl in {0/0, 0.52/10, 1.04/20, 1.56/30, 2.08/40} {
+      \draw (0,\gy) -- (-0.07,\gy);
+      \node[left, font=\scriptsize, inner sep=2pt] at (-0.07,\gy) {\gl};
+    }
+    \node[font=\scriptsize] at (2.45,-0.52) {Số lần nhập sai CVV (\texttt{cvv\_retry\_count})};
+    \node[font=\scriptsize, rotate=90] at (-0.68,1.30) {Tỷ lệ Fraud (\%)};
+    % Curves
+    \draw[accentamber, thick, dashed] (0.350,0.026) -- (4.550,2.366);
+    \draw[uetnavy, very thick] (0.350,0.047) -- (1.750,0.468) -- (3.150,2.184) -- (4.550,1.888);
+    \foreach \px/\py in {0.350/0.047, 1.750/0.468, 3.150/2.184, 4.550/1.888} {
+      \node[circle, fill=uetnavy, inner sep=1.6pt] at (\px,\py) {};
+    }
+    \node[above, font=\tiny, inner sep=2.5pt] at (3.150,2.184) {\textbf{42\%}};
+    \node[anchor=north east, font=\tiny, inner sep=2pt] at (4.52,1.80) {36.3\%};
+  \end{tikzpicture}\\
+  \vspace{0.1em}
+  {\scriptsize Đường thẳng buộc mức $3$ phải cao hơn mức $2$, còn nhảy bậc từ $1 \to 2$ ($+33\%$) lại không được biểu diễn riêng.}
+  \end{block}
+
+  \column{0.48\textwidth}
+  \begin{exampleblock}{Thay đổi \& Kết quả Step 2 (E006)}
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{Thay đổi}: Giữ Step 1 $+$ chuyển \texttt{cvv\_retry\_count} sang \textbf{One-Hot} ($0,1,2,3$) $+$ thêm 4 biến cờ/đếm từ EDA (\texttt{is\_velocity\_zero}, \texttt{is\_txn\_24h\_zero}, \texttt{is\_cvv\_ge2}, \texttt{n\_risk\_flags}).
+    \end{itemize}
+    \vspace{0.2em}
+    \centering
+    {\renewcommand{\arraystretch}{1.12}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Phiên bản} & \textbf{AUC} & \textbf{$\Delta$ vs Step 1} & \textbf{AP} & \textbf{Time} \\
+    \midrule
+    Step 1 (E005) & 0.94247 & --- & 0.48949 & 43.9s \\
+    \textbf{Step 2 (E006)} & \textbf{0.94291} & $+0.00044$ & \textbf{0.49047} & \textbf{38.0s} \\
+    \bottomrule
+    \end{tabular}}}
+    \vspace{0.25em}
+    \begin{itemize}
+      \item \textbf{Phân tích}: One-Hot cấp trọng số độc lập cho từng mức CVV; \texttt{is\_velocity\_zero} gán trọng số âm sâu cho cụm sạch $0.039\%$; \texttt{n\_risk\_flags} gom tín hiệu 5 cờ hiếm (tích lũy $+0.00081$ vs G0).
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 18: LOGISTIC REGRESSION (4/5) - STEP 3 (E007: SPLINES)
+% ==============================================================================
+\begin{frame}{5d. Logistic Regression (4/6): Step 3 (E007) -- Uốn cong bằng SplineTransformer}
+\begin{columns}[T,onlytextwidth]
+  \column{0.47\textwidth}
+  \begin{block}{Minh chứng EDA: Đường thẳng G0 vs Đường cong Spline}
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+    % Legend outside above (3 items)
+    \draw[uetnavy!65, thick] (0.00,2.78) -- (0.32,2.78);
+    \node[circle, fill=uetnavy!65, inner sep=1.1pt] at (0.16,2.78) {};
+    \node[right, font=\tiny] at (0.35,2.78) {Thực tế EDA};
+    \draw[uetteal, very thick] (1.68,2.78) -- (2.00,2.78);
+    \node[right, font=\tiny] at (2.03,2.78) {B-Spline bậc 3};
+    \draw[accentamber, thick, dashed] (3.42,2.78) -- (3.74,2.78);
+    \node[right, font=\tiny] at (3.77,2.78) {Đường thẳng G0};
+    % Grid & Frame (x: 0..4.88, y: 0..2.624)
+    \foreach \gx in {1.25, 2.50, 3.75, 4.50, 4.75} \draw[dashed, gray!30] (\gx,0) -- (\gx,2.624);
+    \foreach \gy in {0.164, 0.984, 1.804} \draw[dashed, gray!30] (0,\gy) -- (4.88,\gy);
+    \draw[black!75, line width=0.5pt] (0,0) rectangle (4.88, 2.624);
+    \foreach \gx/\gl in {0/0, 1.25/5, 2.50/10, 3.75/15, 4.50/18, 4.75/19} {
+      \draw (\gx,0) -- (\gx,-0.07);
+      \node[below, font=\tiny, inner sep=2pt] at (\gx,-0.07) {\gl};
+    }
+    \foreach \gy/\gl in {0.164/1, 0.984/2, 1.804/3} {
+      \draw (0,\gy) -- (-0.07,\gy);
+      \node[left, font=\scriptsize, inner sep=2pt] at (-0.07,\gy) {\gl};
+    }
+    \node[font=\scriptsize] at (2.44,-0.50) {Giỏ phân vị \texttt{amount\_usd} (0 $\to$ 19)};
+    \node[font=\scriptsize, rotate=90] at (-0.58,1.31) {Tỷ lệ Fraud (\%)};
+    % Curves
+    \draw[accentamber, thick, dashed] (0.000,0.394) -- (4.750,1.246);
+    \draw[uetnavy!65, thick] (0.000,0.820) -- (0.500,0.541) -- (1.250,0.722) -- (2.000,0.558) -- (2.750,0.254) -- (3.500,0.558) -- (4.000,1.066) -- (4.250,0.861) -- (4.500,2.173) -- (4.750,1.304);
+    \foreach \px/\py in {0.000/0.820, 0.500/0.541, 1.250/0.722, 2.000/0.558, 2.750/0.254, 3.500/0.558, 4.000/1.066, 4.250/0.861, 4.500/2.173, 4.750/1.304} {
+      \node[circle, fill=uetnavy!65, inner sep=1.1pt] at (\px,\py) {};
+    }
+    \draw[uetteal, very thick] plot[smooth] coordinates {(0.000,0.697) (1.000,0.574) (2.750,0.312) (3.750,0.754) (4.500,2.116) (4.750,1.353)};
+  \end{tikzpicture}\\
+  \vspace{0.1em}
+  {\scriptsize Gắn 20 điểm chốt (\emph{knots}) theo phân vị để ghép các đoạn đa thức bậc 3 mượt mà cho 3 biến liên tục lõi.}
+  \end{block}
+
+  \column{0.48\textwidth}
+  \begin{exampleblock}{Thay đổi \& Kết quả Step 3 (E007) -- Nhảy vọt nhất}
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{Thay đổi}: Giữ Step 2 $+$ áp \texttt{SplineTransformer} (bậc 3, 20 knots, fit In-fold) cho \texttt{merchant\_risk}, \texttt{velocity}, \texttt{amount\_usd}.
+    \end{itemize}
+    \vspace{0.2em}
+    \centering
+    {\renewcommand{\arraystretch}{1.12}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Phiên bản} & \textbf{AUC} & \textbf{$\Delta$ vs Step 2} & \textbf{AP} & \textbf{$\Delta$ AP} \\
+    \midrule
+    Step 2 (E006) & 0.94291 & --- & 0.49047 & --- \\
+    \textbf{Step 3 (E007)} & \textbf{0.94440} & \textbf{$+0.00149$} & \textbf{0.49854} & \textbf{$+0.00807$} \\
+    \bottomrule
+    \end{tabular}}}
+    \vspace{0.25em}
+    \begin{itemize}
+      \item \textbf{Phân tích}: Uốn mượt cả dáng cong lồi lẫn hình chuông mà \textbf{vẫn giữ cấu trúc cộng tính}. Không overfit vì 4 fold train ($\sim 476{,}000$ dòng) cung cấp $\sim 25{,}000$ mẫu/đoạn kết hợp phạt $L_2$. \textbf{AP vọt $+0.00807$}.
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 19: LOGISTIC REGRESSION (5/6) - MECHANISM OF IN-FOLD TARGET ENCODING
+% ==============================================================================
+\begin{frame}{5e. Logistic Regression (5/6): Cơ chế In-fold Smoothed Target Encoding}
+\begin{columns}[T,onlytextwidth]
+  \column{0.48\textwidth}
+  \begin{block}{Công thức Laplace Smoothing ($m = 50$, nền $\bar{y}_{\text{prior}} = 1.67\%$)}
+    \scriptsize
+    Thay vì lấy tỷ lệ thô $\bar{y}_g$ dễ nhiễu khi ít mẫu, mỗi nhóm $g$ nhận điểm rủi ro làm mượt:
+    \[
+      \text{TE}(g) = \frac{n_g \cdot \bar{y}_g + m \cdot \bar{y}_{\text{prior}}}{n_g + m}
+    \]
+    \begin{itemize}
+      \item \textbf{Nhóm lớn} (tuổi $70$: $n = 2{,}500,\; \bar{y} = 6.65\%$): cỡ mẫu $n$ áp đảo $m$ $\implies \text{TE} \approx \mathbf{6.55\%}$ (\textbf{giữ nguyên đỉnh thật}).
+      \item \textbf{Nhóm nhỏ} (ví dụ $n = 10,\; \bar{y} = 20.0\%$): $m=50$ kéo về nền $\implies \text{TE} \approx \mathbf{4.72\%}$ (\textbf{chống nhiễu hên xui}).
+    \end{itemize}
+  \end{block}
+
+  \column{0.48\textwidth}
+  \begin{exampleblock}{Quy trình In-fold Target Encoding}
+    \centering
+    \begin{tikzpicture}[x=1cm, y=1cm]
+      \node[rectangle, rounded corners=2pt, fill=uetnavy!10, draw=uetnavy, text=uetnavy, align=center, font=\tiny, minimum width=5.6cm, text width=5.4cm, inner sep=3.5pt] (s1) at (0,2.10) {\textbf{1. Chỉ dùng 4 Fold Train} $(X_{\text{tr}}, y_{\text{tr}})$ của vòng CV hiện tại};
+      \node[rectangle, rounded corners=2pt, fill=uetteal!15, draw=uetteal, text=black, align=center, font=\tiny, minimum width=5.6cm, text width=5.4cm, inner sep=3.5pt] (s2) at (0,1.05) {\textbf{2. Chia nhóm \& tính điểm}: chia $64$ tuổi hoặc $500$ giỏ đều, tính $\text{TE}(g)$ từng nhóm};
+      \node[rectangle, rounded corners=2pt, fill=accentamber!16, draw=accentamber, text=black, align=center, font=\tiny, minimum width=5.6cm, text width=5.4cm, inner sep=3.5pt] (s3) at (0,0.00) {\textbf{3. Gán điểm sang các tập}: điền $\text{TE}(g)$ cho $X_{\text{tr}}, X_{\text{va}}, \text{Test}$ (nhóm mới gán $1.67\%$)};
+      \draw[-{Stealth[length=2mm]}, thick, uetnavy] (s1.south) -- (s2.north);
+      \draw[-{Stealth[length=2mm]}, thick, uetteal] (s2.south) -- (s3.north);
+    \end{tikzpicture}\\[0.35em]
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{Biến rời rạc (\texttt{age\_te})}: 64 độ tuổi, mỗi tuổi 1 nhóm $g$.
+      \item \textbf{Biến liên tục (\texttt{bal\_q500\_te}, \texttt{hours\_q500\_te})}: chia 500 giỏ phân vị đều trên $X_{\text{tr}}$ rồi tính TE từng giỏ.
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 20: LOGISTIC REGRESSION (6/6) - STEP 4 (E008 / G1d) & SUMMARY
+% ==============================================================================
+\begin{frame}{5f. Logistic Regression (6/6): Step 4 (E008 / G1d) -- Kết quả In-fold TE \& Tổng kết}
+\begin{columns}[T,onlytextwidth]
+  \column{0.48\textwidth}
+  \begin{block}{Quá trình nâng cấp qua 4 bước (5-Fold CV)}
+  \centering
+  \includegraphics[width=\linewidth,height=2.35cm,keepaspectratio]{figures/eda_age_spikes.png}\\
+  \vspace{0.2em}
+  \scriptsize
+  {\renewcommand{\arraystretch}{1.08}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}llcccr@{}}
+  \toprule
+  \textbf{Mã} & \textbf{Thay đổi tích lũy} & \textbf{AUC} & \textbf{$\Delta$ vs G0} & \textbf{AP} & \textbf{$\Delta$ AP vs G0} \\
+  \midrule
+  G0 & 24 biến gốc (\texttt{Scaler + OHE}) & 0.94210 & --- & 0.48738 & --- \\
+  E005 & Step 1: $+\log(1+x)$ & 0.94247 & $+0.00037$ & 0.48949 & $+0.00211$ \\
+  E006 & Step 2: $+$ \texttt{cvv} OHE $+$ 4 cờ & 0.94291 & $+0.00081$ & 0.49047 & $+0.00309$ \\
+  E007 & Step 3: $+$ \texttt{Spline} (20 knots) & 0.94440 & $+0.00230$ & 0.49854 & $+0.01116$ \\
+  \textbf{E008} & \textbf{Step 4 (G1d): $+$ 3 In-fold TE} & \textbf{0.94522} & \textbf{$+0.00312$} & \textbf{0.50046} & \textbf{$+0.01308$} \\
+  \bottomrule
+  \end{tabular}}}
+  \end{block}
+
+  \column{0.47\textwidth}
+  \begin{exampleblock}{Thay đổi \& Kết quả Step 4 (E008 / G1d)}
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{Thay đổi}: Giữ Step 3 $+$ thêm 3 biến In-fold Smoothed TE ($m=50$): \texttt{age\_te}, \texttt{bal\_q500\_te}, \texttt{hours\_q500\_te} (chỉ fit trên 4 fold train).
+      \item \textbf{Kết quả}: AUC đạt \textbf{0.94522} ($+0.00082$ vs Step 3), \textbf{AP vượt 0.50} ($0.50046$). Trên Kaggle Private LB tăng thật \textbf{$+0.00309$} ($0.93741 \to 0.94050$).
+    \end{itemize}
+  \end{exampleblock}
+  \vspace{0.25em}
+  \begin{alertblock}{Cầu nối sang Random Forest}
+    \scriptsize Dù đã nén $\log$, One-Hot, Splines và TE, LogReg vẫn là tổng tách rời từng biến $\sum f_j(x_j)$, không tự học tương tác điều kiện kép $\implies$ thử nghiệm mô hình cây phi tuyến \textbf{Random Forest}.
+  \end{alertblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 20: RANDOM FOREST (1/4) - BAGGING THEORY & G0 ERROR ANALYSIS
+% ==============================================================================
+\begin{frame}{6a. Random Forest (1/4): Lý thuyết Bagging \& Soi lỗi Baseline G0}
+\begin{columns}[T,onlytextwidth]
+  \column{0.47\textwidth}
+  \begin{block}{Bản chất Toán học của Random Forest (Bagging)}
+    \scriptsize
+    \begin{itemize}
+      \item Huấn luyện $B = 200$ cây quyết định độc lập song song trên các mẫu bootstrap và lấy trung bình xác suất:
+      \[
+        \hat{p}(x) = \frac{1}{B} \sum_{b=1}^{B} T_b(x)
+      \]
+      \item Tại mỗi nút chia chỉ xét ngẫu nhiên một tập con biến (\texttt{max\_features="sqrt"}) $\implies$ giúp \textbf{giảm phương sai (Variance)}, nhưng \textbf{không giảm độ lệch (Bias)}.
+    \end{itemize}
+  \end{block}
+
+  \column{0.48\textwidth}
+  \begin{exampleblock}{Kết quả Baseline RF G0 (E001)}
+    \scriptsize
+    {\renewcommand{\arraystretch}{1.12}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{@{}lc@{}}
+    \toprule
+    \textbf{Chỉ số Baseline RF G0} & \textbf{Kết quả} \\
+    \midrule
+    Pooled OOF ROC-AUC (thua LogReg G0) & \textbf{0.93234} ($-0.00976$) \\
+    Pooled AP / Max Prob (co cụm) & 0.46146 / \textbf{0.7965} \\
+    Kaggle Public / Private LB & 0.93266 / 0.92912 \\
+    \bottomrule
+    \end{tabular}}}
+  \end{exampleblock}
+  \vspace{0.25em}
+  \begin{alertblock}{Soi lỗi RF G0 vs LogReg G0 (9,936 ca Fraud)}
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{RF thắng LogReg}: \textbf{0 ca}; \textbf{LogReg thắng RF}: \textbf{96 ca} (trung bình bật $1.635$ cờ rủi ro).
+      \item \textbf{2 nguyên nhân gốc}: (1) $31$ cột OHE chu kỳ nhiễu làm loãng chọn cột ngẫu nhiên; (2) cây độc lập khó cộng dồn mượt nhiều cờ nhỏ.
+    \end{itemize}
+  \end{alertblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 21: RANDOM FOREST (2/4) - STEP 1 (E009: DROP 31 NOISE OHE COLUMNS)
+% ==============================================================================
+\begin{frame}{6b. Random Forest (2/4): Step 1 (E009) -- Xóa 31 Cột OHE Nhiễu Chu kỳ}
+\begin{columns}[T,onlytextwidth]
+  \column{0.50\textwidth}
+  \begin{block}{Minh chứng EDA: 2 biến chu kỳ phẳng nhiễu (31 cột OHE)}
+  \centering
+  \includegraphics[width=0.49\linewidth,trim=668bp 240bp 0bp 237bp,clip]{figures/eda_discrete.png}%
+  \hfill%
+  \includegraphics[width=0.49\linewidth,trim=2bp 2bp 660bp 475bp,clip]{figures/eda_discrete.png}\\
+  \vspace{0.25em}
+  {\scriptsize Hai biến \texttt{time\_of\_day\_hour} (24 mức, $\text{AUC}=0.500$) và \texttt{day\_of\_week} (7 mức, $\text{AUC}=0.508$) dao động nhiễu quanh đường trung bình $1.67\%$. Khi One-Hot thành $31/83$ cột ($37.3\%$), chúng làm loãng \texttt{max\_features="sqrt"} ở mọi nút chia.}
+  \end{block}
+
+  \column{0.47\textwidth}
+  \begin{exampleblock}{Thay đổi \& Kết quả RF Step 1 (E009)}
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{Thay đổi}: Xóa hoàn toàn $31$ cột OHE của \texttt{time\_of\_day\_hour} ($24$) và \texttt{day\_of\_week} ($7$), thu gọn $83 \to 52$ cột.
+    \end{itemize}
+    \vspace{0.2em}
+    \centering
+    {\renewcommand{\arraystretch}{1.12}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Phiên bản} & \textbf{AUC} & \textbf{$\Delta$ vs G0} & \textbf{AP} & \textbf{Max Prob} \\
+    \midrule
+    RF G0 (E001) & 0.93234 & --- & 0.46146 & 0.7965 \\
+    \textbf{Step 1 (E009)} & \textbf{0.93376} & \textbf{$+0.00142$} & 0.46165 & \textbf{0.8618} \\
+    \bottomrule
+    \end{tabular}}}
+    \vspace{0.3em}
+    \begin{itemize}
+      \item \textbf{Phân tích}: Chỉ dọn sạch $31$ cột nhiễu đã giúp AUC tăng đều trên cả \textbf{5/5 fold ($+0.00142$)} và mở rộng trần xác suất từ $0.7965 \to 0.8618$ do các nút chia chọn trúng biến lõi thường xuyên hơn ($571.4\text{s}$).
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 22: RANDOM FOREST (3/4) - STEP 2 (E010: FLAGS & 3 IN-FOLD TE)
+% ==============================================================================
+\begin{frame}{6c. Random Forest (3/4): Step 2 (E010) -- Cờ Rủi ro \& 3 Biến In-fold TE}
+\begin{columns}[T,onlytextwidth]
+  \column{0.47\textwidth}
+  \begin{block}{Minh chứng EDA: Chuyển giao 8 đặc trưng mạnh từ LogReg}
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+    \node[rectangle, rounded corners=2pt, fill=accentamber!15, draw=accentamber, text=black, align=center, font=\tiny, text width=2.55cm, inner sep=4pt] (g1) at (1.40,2.25) {\textbf{Nhóm 1: 5 cờ \& tỷ số}\\\texttt{n\_risk\_flags}, \texttt{velocity==0}, \texttt{txn\_24h==0}, \texttt{cvv\_ge2}, \texttt{amt/bal}};
+    \node[rectangle, rounded corners=2pt, fill=uetteal!15, draw=uetteal, text=black, align=center, font=\tiny, text width=2.55cm, inner sep=4pt] (g2) at (4.45,2.25) {\textbf{Nhóm 2: 3 In-fold TE}\\\texttt{age\_te} (0.645)\\\texttt{hours\_q500\_te} (0.571)\\\texttt{bal\_q500\_te} (0.538)};
+    \node[rectangle, rounded corners=2pt, fill=uetnavy!10, draw=uetnavy, text=uetnavy, align=center, font=\tiny, text width=5.50cm, inner sep=4pt] (rf) at (2.92,0.52) {\textbf{Đưa lên nút chia gần gốc của Random Forest}\\Lọc sạch nhóm Top đầu ngay tầng nông $\implies$ \textbf{AP +0.00515}};
+    \draw[-{Stealth[length=2mm]}, thick, accentamber!85!black] (g1.south) -- ($(rf.north)+(-1.1,0)$);
+    \draw[-{Stealth[length=2mm]}, thick, uetteal] (g2.south) -- ($(rf.north)+(1.1,0)$);
+  \end{tikzpicture}\\
+  \vspace{0.25em}
+  \scriptsize
+  \begin{itemize}
+    \item \textbf{Gom cờ \& điểm sạch}: Thay vì bắt cây cắt rời từng cờ hay ngưỡng bằng 0, các cờ tóm sẵn lực tách mạnh ngay tầng gốc.
+    \item \textbf{Nén phi tuyến vào 3 cột TE}: Đưa sẵn độ rủi ro của từng tuổi và từng giỏ $q_{500}$ giúp cây tiết kiệm độ sâu chia nhánh.
+  \end{itemize}
+  \end{block}
+
+  \column{0.48\textwidth}
+  \begin{exampleblock}{Thay đổi \& Kết quả RF Step 2 (E010)}
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{Thay đổi}: Giữ Step 1 $+$ thêm \texttt{n\_risk\_flags}, 4 cờ/tỷ số (\texttt{velocity==0}, \texttt{txn\_24h==0}, \texttt{cvv\_ge2}, \texttt{amt/bal}) $+$ 3 biến In-fold TE ($m=50$).
+    \end{itemize}
+    \vspace{0.2em}
+    \centering
+    {\renewcommand{\arraystretch}{1.12}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Phiên bản} & \textbf{AUC} & \textbf{AP} & \textbf{$\Delta$ AP} & \textbf{Fold Std} \\
+    \midrule
+    Step 1 (E009) & 0.93376 & 0.46165 & --- & 0.00274 \\
+    \textbf{Step 2 (E010)} & 0.93388 & \textbf{0.46680} & \textbf{$+0.00515$} & \textbf{0.00245} \\
+    \bottomrule
+    \end{tabular}}}
+    \vspace{0.3em}
+    \begin{itemize}
+      \item \textbf{Phân tích}: Dù AUC chỉ nhích nhẹ ($+0.00012$), \textbf{AP bật vọt $+0.00515$ trên cả 5/5 fold} và độ lệch chuẩn giảm ($0.00274 \to 0.00245$) nhờ tầng chia gần gốc lọc sạch nhóm Top đầu.
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 23: RANDOM FOREST (4/4) - STEP 3 (E016: TUNING & BRIDGE TO GBDT)
+% ==============================================================================
+\begin{frame}{6d. Random Forest (4/4): Step 3 (E016) -- Tinh chỉnh Cấu trúc \& Cầu nối GBDT}
+\begin{columns}[T,onlytextwidth]
+  \column{0.48\textwidth}
+  \begin{block}{Tổng hợp nâng cấp Random Forest (5-Fold CV)}
+  \centering
+  \scriptsize
+  {\renewcommand{\arraystretch}{1.08}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}llcccr@{}}
+  \toprule
+  \textbf{Mã} & \textbf{Thay đổi tích lũy} & \textbf{AUC} & \textbf{$\Delta$ vs G0} & \textbf{AP} & \textbf{Max Prob} \\
+  \midrule
+  E001 & RF G0 (83 cột sau OHE) & 0.93234 & --- & 0.46146 & 0.7965 \\
+  E009 & Step 1: Bỏ 31 cột nhiễu & 0.93376 & $+0.00142$ & 0.46165 & 0.8618 \\
+  E010 & Step 2: $+$ cờ \& 3 TE & 0.93388 & $+0.00154$ & \textbf{0.46680} & 0.8648 \\
+  \textbf{E016} & \textbf{Step 3: \texttt{mf=0.35, d=16, l=5}} & \textbf{0.93541} & \textbf{$+0.00307$} & 0.46627 & \textbf{0.9756} \\
+  \bottomrule
+  \end{tabular}}}
+  \vspace{0.25em}
+  \begin{tikzpicture}[x=1cm, y=1cm]
+    % Grid & Frame (x: 0..4.95, y: 0..1.72, y = (val-0.70)*4.8)
+    \foreach \gx in {0.75, 1.90, 3.05, 4.20} \draw[dashed, gray!30] (\gx,0) -- (\gx,1.72);
+    \foreach \gy in {0.48, 0.96, 1.44} \draw[dashed, gray!30] (0,\gy) -- (4.95,\gy);
+    \draw[black!75, line width=0.5pt] (0,0) rectangle (4.95, 1.72);
+    \foreach \gy/\gl in {0/0.7, 0.48/0.8, 0.96/0.9, 1.44/1.0} {
+      \draw (0,\gy) -- (-0.07,\gy);
+      \node[left, font=\tiny, inner sep=2pt] at (-0.07,\gy) {\gl};
+    }
+    \node[font=\scriptsize, rotate=90] at (-0.65,0.86) {Max Prob};
+    \node[below, font=\tiny, inner sep=2.5pt] at (0.75,0) {G0};
+    \node[below, font=\tiny, inner sep=2.5pt] at (1.90,0) {Step 1};
+    \node[below, font=\tiny, inner sep=2.5pt] at (3.05,0) {Step 2};
+    \node[below, font=\tiny, inner sep=2.5pt] at (4.20,0) {Step 3};
+    \fill[uetteal, draw=uetnavy] (0.440,0) rectangle (1.060,0.463); \node[above, font=\tiny, inner sep=1.5pt] at (0.750,0.463) {0.7965};
+    \fill[uetteal, draw=uetnavy] (1.590,0) rectangle (2.210,0.777); \node[above, font=\tiny, inner sep=1.5pt] at (1.900,0.777) {0.8618};
+    \fill[uetteal, draw=uetnavy] (2.740,0) rectangle (3.360,0.791); \node[above, font=\tiny, inner sep=1.5pt] at (3.050,0.791) {0.8648};
+    \fill[uetteal, draw=uetnavy] (3.890,0) rectangle (4.510,1.323); \node[above, font=\tiny, inner sep=1.5pt] at (4.200,1.323) {0.9756};
+  \end{tikzpicture}
+  \end{block}
+
+  \column{0.47\textwidth}
+  \begin{exampleblock}{Thay đổi \& Kết quả Step 3 (E016)}
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{Thay đổi}: Tăng \texttt{max\_features} từ \texttt{"sqrt"} ($\approx 7$ cột) lên \textbf{\texttt{0.35}} ($\approx 19/54$ cột), nới \texttt{depth=16}, hạ \texttt{leaf=5}.
+      \item \textbf{Kết quả}: AUC bật thêm \textbf{$+0.00153$} (tổng \textbf{$+0.00307$} vs G0), mở khóa xác suất ($\max = 0.9756$), \textbf{Private LB tăng $+0.00448$} ($0.92912 \to 0.93360$), chạy $1{,}050.4\text{s}$.
+    \end{itemize}
+  \end{exampleblock}
+  \vspace{0.25em}
+  \begin{alertblock}{Kết luận chuyển tiếp sang GBDT}
+    \scriptsize
+    Dù dọn nhiễu $+$ FE $+$ chỉnh cấu trúc tối đa, Bagging vẫn chạm trần \textbf{0.93541} (kém \texttt{LogReg G1d} $0.94522$ gần $0.01$ AUC) vì các cây độc lập không sửa lỗi cho nhau $\implies$ chuyển sang \textbf{Gradient Boosting (GBDT)} học tuần tự theo phần dư lỗi!
+  \end{alertblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 10: GBDT ARCHITECTURE & PRINCIPLED BASELINE
+% ==============================================================================
+\begin{frame}{7. Bước tiến GBDT: Boosting Tuần tự \& 3 Họ Thuật toán}
+\begin{columns}[T,onlytextwidth]
+  \column{0.53\textwidth}
+  \begin{block}{Boosting tuần tự vs Bagging}
+    \footnotesize
+    \begin{itemize}
+      \item Dựng chuỗi $T$ cây nông nối tiếp: cây sau sửa đúng phần dư (gradient âm) của chuỗi cây trước:
+      \[
+        F_t(x) = F_{t-1}(x) + \eta \, h_t(x), \quad (\eta = 0.05)
+      \]
+      \item \textbf{LightGBM}: Chia theo lá tốt nhất (\emph{leaf-wise}, \texttt{num\_leaves=15}), histogram 255-bin.
+      \item \textbf{CatBoost}: \emph{Cây đối xứng} (cùng 1 tầng dùng chung 1 ngưỡng) + \emph{Ordered Target Stats}.
+      \item \textbf{XGBoost}: Chia theo tầng (\emph{depth-wise}), tối ưu Taylor bậc hai (Gradient + Hessian).
+    \end{itemize}
+  \end{block}
+  \column{0.44\textwidth}
+  \begin{exampleblock}{Mặt bằng G0 đồng bộ (Principled Baseline)}
+    \footnotesize
+    Thay vì giữ mặc định lệch nhau giữa 3 hãng, G0 khóa sẵn một bộ chuẩn:
+    \begin{itemize}
+      \item \textbf{Từ EDA}: Khóa cây nông \texttt{depth=4}, phạt $L_2 = 5.0$, $L_1 = 1.0$.
+      \item \textbf{Công bằng 3 hãng}: \texttt{lr=0.05}, \texttt{subsample=0.8}, \texttt{colsample=0.8}, \texttt{early\_stopping=100}.
+      \item \textbf{An toàn dữ liệu lớn}: đặt tối thiểu 50 ở lá ($\approx 0.008\%$ tập train) để làm mượt xác suất.
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 26: GBDT (1/3) - G0 VS G1a (+ age_te) ACROSS 3 FAMILIES
+% ==============================================================================
+\begin{frame}{8a. GBDT (1/2): Baseline G0 \& Cú hích đồng loạt từ \texttt{age\_te} (G1a)}
+\centering
+\scriptsize
+{\renewcommand{\arraystretch}{1.06}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lllcccl@{}}
+\toprule
+\textbf{Mã} & \textbf{Mô hình} & \textbf{Cấu hình} & \textbf{Pooled AUC} & \textbf{$\Delta$ vs G0} & \textbf{Pooled AP} & \textbf{Fold Std / Thời gian} \\
+\midrule
+E002 & LightGBM & G0 (24 biến gốc) & 0.94602 & --- & 0.50225 & 0.00177 / 139.3s CPU \\
+\textbf{E011} & LightGBM & \textbf{G1a ($+$ \texttt{age\_te})} & \textbf{0.94664} & \textbf{$+0.00062$} & 0.50465 & 0.00153 / 122.8s CPU \\
+\midrule
+E004 & CatBoost & G0 (GPU đồng bộ) & 0.94577 & --- & 0.50479 & 0.00200 / 263.3s GPU \\
+\textbf{E014} & CatBoost & \textbf{G1a ($+$ \texttt{age\_te}, GPU)} & \textbf{0.94644} & \textbf{$+0.00067$} & \textbf{0.50742} & 0.00173 / 235.8s GPU \\
+\midrule
+E003 & XGBoost & G0 (\texttt{mcw=50}) & 0.94423 & --- & 0.49402 & 0.00224 / 208.9s CPU \\
+\textbf{E013} & XGBoost & \textbf{G1a ($+$ \texttt{age\_te}, \texttt{mcw=50})} & \textbf{0.94504} & \textbf{$+0.00081$} & 0.49716 & 0.00199 / 180.8s CPU \\
+\bottomrule
+\end{tabular}}}
+
+\vspace{0.3em}
+\begin{columns}[T,onlytextwidth]
+  \column{0.48\textwidth}
+  \begin{block}{Vì sao chỉ 1 cột \texttt{age\_te} giúp cả 3 họ vượt Gate?}
+    \scriptsize
+    Cây nông \texttt{depth=4} (nhất là cây đối xứng CatBoost vốn dùng chung 1 ngưỡng cho cả tầng) rất tốn nhánh để tách lẻ từng đỉnh gai tuổi ($70, 77, 73$). Biến \texttt{age\_te} xếp 64 tuổi lên một trục rủi ro liên tục, giúp cây gom gọn chỉ sau 1--2 nhát cắt.
+  \end{block}
+  \column{0.47\textwidth}
+  \begin{exampleblock}{Hiệu ứng đồng bộ trên cả 3 họ GBDT}
+    \scriptsize
+    \begin{itemize}
+      \item \textbf{Tăng đồng loạt}: Cả 3 họ đều tăng vượt $+0.0005$ AUC ($+0.00062$ đến $+0.00081$), \textbf{LGB G1a} dẫn đầu AUC ($0.94664$), \textbf{CAT G1a} dẫn đầu AP đơn ($0.50742$).
+      \item \textbf{Ổn định \& nhanh hơn}: Độ lệch 5-Fold đều giảm và thời gian hội tụ rút ngắn trên cả 3 họ.
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 28: GBDT (2/2) - XGBOOST HESSIAN TUNING (E015)
+% ==============================================================================
+\begin{frame}{8b. GBDT (2/2): Tuning XGBoost (E015) -- Mở khóa Giới hạn Hessian}
+\begin{columns}[T,onlytextwidth]
+  \column{0.48\textwidth}
+  \begin{block}{Bước nhảy của XGBoost \& Mặt bằng 3 họ GBDT cuối}
+  \centering
+  \scriptsize
+  {\renewcommand{\arraystretch}{1.10}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}llcccr@{}}
+  \toprule
+  \textbf{Mã} & \textbf{Cấu hình XGBoost} & \textbf{AUC} & \textbf{$\Delta$ vs G1a} & \textbf{AP} & \textbf{Fold Std} \\
+  \midrule
+  E003 & G0 (\texttt{mcw=50}) & 0.94423 & --- & 0.49402 & 0.00224 \\
+  E013 & G1a ($+$ \texttt{age\_te}, \texttt{mcw=50}) & 0.94504 & --- & 0.49716 & 0.00199 \\
+  \textbf{E015} & \textbf{Tuned (\texttt{mcw=5})} & \textbf{0.94659} & \textbf{$+0.00155$} & \textbf{0.50292} & \textbf{0.00143} \\
+  \bottomrule
+  \end{tabular}}}
+  \vspace{0.25em}
+  \begin{tikzpicture}[x=1cm, y=1cm]
+    % Grid & Frame (x: 0..4.8, y: 0..1.65, y = (val-0.9440)*460)
+    \foreach \gx in {0.95, 2.40, 3.85} \draw[dashed, gray!30] (\gx,0) -- (\gx,1.65);
+    \foreach \gy in {0.46, 0.92, 1.38} \draw[dashed, gray!30] (0,\gy) -- (4.80,\gy);
+    \draw[black!75, line width=0.5pt] (0,0) rectangle (4.80, 1.65);
+    \foreach \gy/\gl in {0.46/0.945, 0.92/0.946, 1.38/0.947} {
+      \draw (0,\gy) -- (-0.07,\gy);
+      \node[left, font=\tiny, inner sep=2pt] at (-0.07,\gy) {\gl};
+    }
+    \node[font=\scriptsize, rotate=90] at (-0.82,0.82) {Pooled AUC};
+    \node[below, font=\scriptsize, inner sep=2.5pt] at (0.95,0) {\texttt{LGB\_G1a}};
+    \node[below, font=\scriptsize, inner sep=2.5pt] at (2.40,0) {\texttt{XGB\_Tuned}};
+    \node[below, font=\scriptsize, inner sep=2.5pt] at (3.85,0) {\texttt{CAT\_G1a}};
+    \fill[uetteal, draw=uetnavy] (0.570,0) rectangle (1.330,1.214); \node[above, font=\tiny, inner sep=1.5pt] at (0.950,1.214) {0.94664};
+    \fill[uetteal, draw=uetnavy] (2.020,0) rectangle (2.780,1.191); \node[above, font=\tiny, inner sep=1.5pt] at (2.400,1.191) {0.94659};
+    \fill[uetteal, draw=uetnavy] (3.470,0) rectangle (4.230,1.122); \node[above, font=\tiny, inner sep=1.5pt] at (3.850,1.122) {0.94644};
+  \end{tikzpicture}
+  \end{block}
+
+  \column{0.47\textwidth}
+  \begin{exampleblock}{Bản chất Toán học: \texttt{min\_child\_weight: 50 $\to$ 5}}
+    \scriptsize
+    \begin{itemize}
+      \item Khác \texttt{min\_child\_samples=50} (đếm số dòng) của LightGBM, \texttt{min\_child\_weight} của XGBoost đo \textbf{tổng Hessian} tại mỗi lá: $\sum_{i \in \text{lá}} p_i(1 - p_i)$.
+      \item Vì tỷ lệ Fraud chỉ $1.67\%$, mỗi dòng chỉ mang Hessian trung bình $p(1-p) \approx \mathbf{0.0164} \implies \texttt{mcw}=50$ vô tình ép mỗi lá phải chứa ít nhất $50 / 0.0164 \approx \mathbf{3{,}050}$ giao dịch, bóp nghẹt cây \texttt{depth=4}!
+      \item Hạ đúng 1 tham số về \texttt{mcw=5} ($\approx 305$ dòng/lá) giúp bật \textbf{$+0.00155$ AUC}, \textbf{$+0.00576$ AP}, đạt độ lệch 5-Fold thấp nhất dự án ($\pm \mathbf{0.00143}$) và đưa 3 họ GBDT lên ngang hàng ($0.9464$--$0.9466$).
+    \end{itemize}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 12: ENSEMBLE / BLENDING
+% ==============================================================================
+% ==============================================================================
+% SLIDE 9a: ENSEMBLE (1/2) - DIVERSITY & WEIGHTED LOGIT FORMULA
+% ==============================================================================
+\begin{frame}{9a. Ensemble (1/2): Đa dạng Đa họ \& Công thức Weighted Logit}
+\begin{columns}[T,onlytextwidth]
+  \column{0.43\textwidth}
+  \begin{block}{Ma trận tương quan dự đoán (OOF)}
+  \centering
+  \includegraphics[width=\linewidth,height=4.2cm,keepaspectratio]{figures/correlation_heatmap.png}\\
+  \vspace{0.2em}
+  {\scriptsize 3 họ GBDT tương quan rất chặt ($0.979$--$0.994$), trong khi \texttt{LogReg\_G1d} chỉ tương quan $0.945$--$0.950$ $\implies$ nguồn đa dạng phi cây quý giá.}
+  \end{block}
+
+  \column{0.54\textwidth}
+  \begin{block}{Công thức trộn Weighted Logit (thang log-odds)}
+    \scriptsize
+    \begin{enumerate}
+      \item Đưa xác suất $p_k(x)$ từng mô hình sang \textbf{log-odds}: $z_k(x) = \ln\frac{p_k(x)}{1 - p_k(x)}$.
+      \item Kết hợp trọng số ($\sum_{k=1}^{M} w_k = 1,\; w_k \ge 0$) rồi đưa qua Sigmoid $\sigma(\cdot)$:\\[-0.6em]
+      \[
+        p_{\text{ens}}(x) = \sigma\!\left(\sum_{k=1}^{M} w_k \, z_k(x)\right) = \frac{1}{1 + \exp\!\left(-\sum_{k=1}^{M} w_k \, z_k(x)\right)}
+      \]
+    \end{enumerate}
+    \vspace{-0.3em}
+    {\scriptsize \textbf{Vì sao bài lệch nhãn dùng Weighted Logit?} Khi Fraud chỉ chiếm $1.67\%$, xác suất dồn sát $0$ và $1$ ($0.001$ vs $0.01$ chênh $10\times$ nhưng cộng thẳng bị làm mờ); phép $\operatorname{logit}$ trải giãn hai đầu cực trị để trọng số phát huy đúng lực.}
+  \end{block}
+  \vspace{0.18em}
+  \begin{exampleblock}{Tìm trọng số sạch bằng Out-of-Block (Khối A $\leftrightarrow$ Khối B)}
+    \scriptsize
+    Tối ưu Log-Loss bằng \texttt{SLSQP} trên Khối A (Fold 0--2), chấm sang Khối B (Fold 3--4) và ngược lại $\implies$ chống khớp giả trọng số.
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 9b: ENSEMBLE (2/2) - STRATEGY COMPARISON & FINAL WEIGHTS
+% ==============================================================================
+\begin{frame}{9b. Ensemble (2/2): So sánh Chiến lược \& Bộ Trọng số Cuối (E017)}
+\begin{columns}[T,onlytextwidth]
+  \column{0.54\textwidth}
+  \begin{block}{So sánh 3 chiến lược Ensemble (5-Fold OOF CV)}
+    \centering
+    \scriptsize
+    {\renewcommand{\arraystretch}{1.22}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{@{}lccc@{}}
+    \toprule
+    \textbf{Chiến lược} & \textbf{Pooled AUC} & \textbf{$\Delta$ vs LGB\_G1a} & \textbf{Pooled AP} \\
+    \midrule
+    1. GBDT-3 Equal Prob & 0.94716 & $+0.00053$ & 0.50927 \\
+    2. 4-Model Weighted Prob (OOB) & 0.94746 & $+0.00083$ & 0.51181 \\
+    \textbf{3. Weighted Logit E017 (Chọn)} & \textbf{0.94763} & \textbf{$+0.00100$} & \textbf{0.51233} \\
+    \bottomrule
+    \end{tabular}}}
+    \vspace{0.4em}
+    \begin{itemize}
+      \item \textbf{Giá trị của đa dạng phi cây}: Khi ghép thêm \texttt{LogReg\_G1d} vào 3 họ GBDT ($1 \to 2$), cả AUC ($+0.00030$) lẫn AP ($+0.00254$) đều bật mạnh.
+    \end{itemize}
+  \end{block}
+
+  \column{0.43\textwidth}
+  \begin{exampleblock}{Bộ Trọng số Cuối cùng (E017)}
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm]
+    % Horizontal bars: scale 0.092 cm per % (30.6% -> 2.815 cm)
+    \foreach \gx in {0, 0.92, 1.84, 2.76} \draw[dashed, gray!30] (\gx,0.15) -- (\gx,2.85);
+    \draw[black!75, line width=0.5pt] (0,0.15) rectangle (3.55, 2.85);
+    \foreach \gx/\gl in {0/0\%, 0.92/10\%, 1.84/20\%, 2.76/30\%} {
+      \draw (\gx,0.15) -- (\gx,0.08);
+      \node[below, font=\tiny, inner sep=2pt] at (\gx,0.08) {\gl};
+    }
+    % Bars top-to-bottom
+    \fill[accentamber!85, draw=uetnavy] (0,2.38) rectangle (2.815,2.68);
+    \node[left, font=\scriptsize] at (-0.06,2.53) {\texttt{LogReg\_G1d}};
+    \node[right, font=\tiny] at (2.85,2.53) {\textbf{30.6\%}};
+
+    \fill[uetteal, draw=uetnavy] (0,1.86) rectangle (2.355,2.16);
+    \node[left, font=\scriptsize] at (-0.06,2.01) {\texttt{LGB\_G1a}};
+    \node[right, font=\tiny] at (2.39,2.01) {\textbf{25.6\%}};
+
+    \fill[uetteal!80, draw=uetnavy] (0,1.34) rectangle (2.033,1.64);
+    \node[left, font=\scriptsize] at (-0.06,1.49) {\texttt{CAT\_G1a}};
+    \node[right, font=\tiny] at (2.07,1.49) {\textbf{22.1\%}};
+
+    \fill[uetteal!65, draw=uetnavy] (0,0.82) rectangle (1.996,1.12);
+    \node[left, font=\scriptsize] at (-0.06,0.97) {\texttt{XGB\_Tuned}};
+    \node[right, font=\tiny] at (2.03,0.97) {\textbf{21.7\%}};
+
+    \fill[gray!45, draw=uetnavy] (0,0.30) rectangle (0.04,0.60);
+    \node[left, font=\scriptsize] at (-0.06,0.45) {\texttt{RF\_Step3}};
+    \node[right, font=\tiny] at (0.08,0.45) {0.0\%};
+  \end{tikzpicture}\\
+  \vspace{0.25em}
+  {\scriptsize \textbf{Tổng trọng số}: $30.6\% + 25.6\% + 22.1\% + 21.7\% + 0.0\% = \mathbf{100.0\%}$.}
+  \end{exampleblock}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 10: FINAL 15% HOLDOUT AUDIT
+% ==============================================================================
+\begin{frame}{10. Kiểm định Cuối trên 15\% Holdout Niêm phong (\texttt{v1.0.0-final-holdout})}
+\centering
+\begin{minipage}{0.84\textwidth}
+  \begin{block}{Kết quả kiểm định độc lập trên 15\% Holdout ($104{,}994$ giao dịch mới)}
+  \centering
+  \footnotesize
+  {\renewcommand{\arraystretch}{1.18}\setlength{\tabcolsep}{14pt}
+  \begin{tabular}{@{}lcc@{}}
+  \toprule
+  \textbf{Mô hình} & \textbf{ROC-AUC} & \textbf{Average Precision (AP)} \\
+  \midrule
+  \texttt{LogReg\_G1d} & 0.94383 & 0.51564 \\
+  \texttt{CAT\_G1a} (GPU) & 0.94624 & 0.51985 \\
+  \texttt{XGB\_Tuned} (\texttt{mcw=5}) & 0.94659 & 0.51298 \\
+  \texttt{LGB\_G1a} & 0.94708 & 0.51475 \\
+  \midrule
+  \textbf{Ensemble E017 (15\% Holdout)} & \textbf{0.94719} & \textbf{0.52451} \\
+  Đối chiếu: Ensemble E017 (5-Fold OOF) & 0.94763 & 0.51233 \\
+  \bottomrule
+  \end{tabular}}
+  \end{block}
+  \vspace{0.35em}
+  \begin{exampleblock}{Kiểm định Tổng quát hóa}
+    \footnotesize
+    \begin{itemize}
+      \item Toàn bộ 4 mô hình chỉ được huấn luyện trên 85\% tập \texttt{dev} rồi mở khóa chấm độc lập đúng 1 lần trên 15\% \texttt{holdout}.
+      \item \textbf{Generalization Gap}: $0.94719 - 0.94763 = \mathbf{-0.00044}$ (nhỏ hơn ngưỡng cho phép $\pm 0.02$ tới \textbf{45 lần} $\to$ \textbf{PASS} \checkmark).
+    \end{itemize}
+  \end{exampleblock}
+\end{minipage}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 11: CONCLUSION
+% ==============================================================================
+\begin{frame}{11. Tổng kết 4 Mặt trận Đánh giá}
+\centering
+\begin{minipage}{0.78\textwidth}
+  \begin{block}{Kết quả tổng hợp trên toàn bộ các tập đánh giá}
+  \centering
+  \footnotesize
+  {\renewcommand{\arraystretch}{1.32}\setlength{\tabcolsep}{16pt}
+  \begin{tabular}{@{}lcc@{}}
+  \toprule
+  \textbf{Tập đánh giá} & \textbf{ROC-AUC} & \textbf{Average Precision (AP)} \\
+  \midrule
+  5-Fold OOF CV (85\% \texttt{dev}) & \textbf{0.94763} & 0.51233 \\
+  15\% Holdout niêm phong & \textbf{0.94719} & \textbf{0.52451} \\
+  Kaggle Public LB & \textbf{0.94750} & --- \\
+  Kaggle Private LB & \textbf{0.94390} & --- \\
+  \bottomrule
+  \end{tabular}}
+  \end{block}
+\end{minipage}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 14: THANK YOU
+% ==============================================================================
+\begin{frame}
+  \centering
+  \vspace{1.6cm}
+  {\Huge\bfseries\color{uetnavy} Thank you!}\\[1.2em]
+  {\large\color{uetteal} vanducdo2705@gmail.com}
+\end{frame}
+
+\end{document}
